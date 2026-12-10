@@ -1586,7 +1586,8 @@ function render(keep){
   $('#scSel').innerHTML=S.scen.map(s=>`<option value="${s.id}" ${s.id===sc().id?'selected':''}>${esc(s.name)}</option>`).join('');
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.hash==='#'+UI.view));
   $('#banner').innerHTML=S.isSample?`<div class="banner"><div class="wrap"><span>Anda sedang melihat <b>data contoh rekaan</b>. Import Excel anda di tab <a href="#data">Data & keselamatan</a>.</span><button class="btn sm" data-hidesample>Tutup</button></div></div>`:'';
-  $('#app').innerHTML=VIEWS[UI.view]();
+  let html;try{html=VIEWS[UI.view]()}catch(err){try{migrate(S);html=VIEWS[UI.view]()}catch(err2){console.error(err2);html=`<div class="card"><h3 class="sect">Tab ini tidak dapat dipaparkan</h3><p>Ralat: ${esc(String(err2&&err2.message||err2))}</p><p>Cuba tab lain, tekan ↶ untuk buat asal, atau pulihkan sandaran di tab <a href="#data">Data &amp; keselamatan</a>.</p></div>`}}
+  $('#app').innerHTML=html;
   if(UI.view==='ringkasan')drawCharts();
   if(UI.view==='analisis')drawTrend();
   rutinPanel();
@@ -1769,7 +1770,7 @@ document.addEventListener('click',async e=>{
   if(d.pinoff!==undefined){if(arm('pinoff')){await resitRekey(CK,null);if(PD.dir)await pdRekey(CK,null);CK=null;SALT=null;try{localStorage.removeItem(KEYE)}catch(x){}save();render();toast('PIN dibuang. Data kini tidak disulitkan.')}return}
   if(d.install!==undefined&&INST){INST.prompt();INST=null;return}
   if(d.sample!==undefined){S=migrate(sample());UI.m=null;return commit()}
-  if(d.wipe!==undefined){if(arm('wipe')){IDB.clear().catch(()=>{});const x=blankScen('Pelan saya');S={v:2,active:x.id,scen:[x]};UI.m=null;commit()}return}
+  if(d.wipe!==undefined){if(arm('wipe')){IDB.clear().catch(()=>{});const x=blankScen('Pelan saya');S=migrate({v:2,active:x.id,scen:[x],set:S.set});UI.m=null;UI.view='ringkasan';UI.edit=null;commit()}return}
 });
 document.addEventListener('submit',async e=>{
   e.preventDefault();const f=e.target,F=new FormData(f);
@@ -1805,7 +1806,7 @@ async function importXlsx(file){
   const m=$('#xmsg');m.textContent='Membaca fail…';
   try{await loadXLSX();const wb=XLSX.read(await file.arrayBuffer(),{type:'array',cellFormula:true});const out=parseWB(wb,XLSX);
     if(!out.length)throw new Error('Tiada tab dengan baris "BULAN" dijumpai.');
-    if($('#xmode').value==='replace'||S.isSample)S={v:2,active:out[0].id,scen:out};else{S.scen.push(...out);S.active=out[0].id}
+    if($('#xmode').value==='replace'||S.isSample)S=migrate({v:2,active:out[0].id,scen:out,set:S.set});else{S.scen.push(...out);S.active=out[0].id}
     migrate(S);S.isSample=false;UI.m=null;UI.msg=`<span class="pos">Berjaya: ${out.length} senario (${out.map(s=>esc(s.name)+' – '+s.items.length+' item').join(', ')}).</span>`;commit();
   }catch(err){m.innerHTML=`<span class="neg">${esc(err.message||err)}</span>`}
 }
