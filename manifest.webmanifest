@@ -1,4 +1,5 @@
 {
+  "id": "./",
   "name": "SPKP · Sistem Pengurusan Kewangan Peribadi",
   "short_name": "SPKP",
   "description": "Sistem Pengurusan Kewangan Peribadi: hutang, bayaran, transaksi dan dokumen, data kekal dalam peranti.",
@@ -26,12 +27,6 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
-    },
-    {
-      "src": "icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
     }
   ]
 }
