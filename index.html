@@ -92,10 +92,24 @@ body.fokus .proj{display:none}
  .navg,#nav{display:none}main{padding-bottom:150px}.top{flex-wrap:nowrap;padding-bottom:10px}.top .row{flex-wrap:nowrap}.top .row>*:not(a[href="#cari"]):not(#pdBadge):not(#saved){display:none}#fab{bottom:78px;right:16px}#toast{left:12px;right:12px;bottom:146px}#rutin{bottom:146px}#sheet.bs{align-items:flex-end;padding:0}.bsp{border-radius:16px 16px 0 0;max-height:90vh;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
  .seg.sub{display:none}.segsel{display:block;width:100%}.wk{grid-template-columns:repeat(7,minmax(84px,1fr));overflow-x:auto}
  body.onehand header .top .row{display:none}body.onehand header{position:static}body.onehand #fab{left:16px;right:auto}body.onehand main{padding-top:18vh}}
+
+.hid{display:none!important}
+header .top{flex-wrap:nowrap;gap:16px;padding-top:10px;padding-bottom:4px;align-items:center}
+.top h1{flex:none}.top .navg{flex:1;margin:0;justify-content:center}
+.hact{flex:none;flex-wrap:nowrap!important;gap:6px!important}
+.hb{display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:inherit;border-color:transparent;background:transparent}.hb:hover{background:var(--mist);border-color:transparent}.hb:disabled{opacity:.35}
+#saved{order:-1}
+nav#nav{margin-top:0;gap:2px}nav#nav a{padding:8px 12px;font-size:14px}
+#nav.one{display:none}
+.navg button{font-size:15px;padding:8px 14px}
+header .top h1 .h1f{display:none!important}
+#scChip{margin-left:auto;font-size:13px;align-self:center;white-space:nowrap}
+@media(max-width:1100px){.hl{display:none}.top .navg{justify-content:flex-start}}
+@media(max-width:860px){.top h1 .h1b{display:none}}
 </style>
 <header>
   <div class="wrap">
-    <div class="top"><h1><svg class="logo" width="34" height="34" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#00a862"/><g transform="translate(256 262) scale(.9) translate(-256 -262)"><rect x="150" y="196" width="44" height="70" rx="8" fill="#b9f0d3"/><rect x="212" y="160" width="44" height="106" rx="8" fill="#dcf8ea"/><rect x="274" y="118" width="44" height="148" rx="8" fill="#ffffff"/><rect x="112" y="232" width="288" height="172" rx="34" fill="#ffffff"/><rect x="286" y="290" width="132" height="72" rx="22" fill="#0b0b10"/><circle cx="322" cy="326" r="13" fill="#00e083"/></g></svg><span><b>SPKP</b><span class="h1f"> · Sistem Pengurusan Kewangan Peribadi</span></span></h1><div class="row"><span id="pdBadge"></span><a class="btn sm" href="#cari" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit" title="Carian menyeluruh">Cari</a><button class="btn sm" id="ringBtn" title="Paparkan tiga tab harian sahaja">Mod ringkas</button><button class="btn sm" id="privBtn" aria-pressed="false" title="Sembunyikan semua angka di skrin">Sembunyi angka</button><button class="btn sm" id="undoBtn" disabled title="Buat asal (Ctrl+Z)">↶ Buat asal</button><label class="muted">Senario <select id="scSel" aria-label="Senario aktif"></select></label></div></div>
+    <div class="top"><h1><svg class="logo" width="34" height="34" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#00a862"/><g transform="translate(256 262) scale(.9) translate(-256 -262)"><rect x="150" y="196" width="44" height="70" rx="8" fill="#b9f0d3"/><rect x="212" y="160" width="44" height="106" rx="8" fill="#dcf8ea"/><rect x="274" y="118" width="44" height="148" rx="8" fill="#ffffff"/><rect x="112" y="232" width="288" height="172" rx="34" fill="#ffffff"/><rect x="286" y="290" width="132" height="72" rx="22" fill="#0b0b10"/><circle cx="322" cy="326" r="13" fill="#00e083"/></g></svg><span><b>SPKP</b><span class="h1f"> · Sistem Pengurusan Kewangan Peribadi</span></span></h1><div class="row hact"><span id="pdBadge"></span><span id="saved" aria-live="polite"></span><a class="btn sm hb" href="#cari" title="Cari semua rekod (/)" aria-label="Cari"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="hl">Cari</span></a><button class="btn sm hb" id="undoBtn" disabled title="Buat asal (Ctrl+Z)" aria-label="Buat asal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg><span class="hl">Buat asal</span></button><button class="btn sm hb" data-lagi title="Menu: cetak, paparan, senario" aria-label="Menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="hl">Menu</span></button><span class="hid"><button class="btn sm" id="ringBtn">Mod ringkas</button><button class="btn sm" id="privBtn" aria-pressed="false">Sembunyi angka</button><select id="scSel" aria-label="Senario aktif"></select></span></div></div>
     <nav id="nav">
       <a href="#ringkasan">Ringkasan</a><a href="#papan">Papan pemuka</a><a href="#pelan">Pelan bulanan</a><a href="#rekod">Rekod bayaran</a><a href="#transaksi">Transaksi</a><a href="#harian">Belanja harian</a><a href="#analisis">Analisis</a><a href="#item">Item & peristiwa</a><a href="#dokumen">Dokumen</a><a href="#strategi">Strategi</a><a href="#senario">Senario</a><a href="#cukai">Cukai LHDN</a><a href="#pa">Penjawat awam</a><a href="#jangka">Jangka panjang</a><a href="#data">Data & keselamatan</a>
     </nav>
@@ -497,7 +511,8 @@ function getDL(){if(!DLp)DLp=inArtifact()?window.claude.use('downloads').catch((
 async function saveFile(name,data,mime,direct){
   if(PD.dir&&!inArtifact()&&!direct){const ext=name.split('.').pop().toLowerCase(),yr=(name.match(/(20\d\d)/)||[0,todayD().slice(0,4)])[1];
     const path=(ext==='html'?`cetakan/${yr}`:ext==='json'?'data/sandaran':'eksport')+'/'+name,blob=data instanceof Blob?data:new Blob([data],{type:mime||'application/octet-stream'});
-    try{await fwrite(path,blob);toast('Disimpan ke pendrive: '+path);if(ext==='html'){try{window.open(URL.createObjectURL(blob),'_blank')}catch(x){}}return true}catch(e){toast('Gagal simpan ke pendrive, fail dimuat turun biasa.')}}
+    try{if(CK&&S.set.encOut){await pdResitWrite(path+'.enc',blob,CK);if(ext==='html'){try{window.open(URL.createObjectURL(blob),'_blank')}catch(x){}toast('Disimpan bersulit: '+path+'.enc')}else{toast('Disimpan bersulit: '+path+'.enc. Salinan biasa juga dimuat turun.');setTimeout(()=>saveFile(name,blob,mime,true),300)}return path+'.enc'}
+      await fwrite(path,blob);toast('Disimpan ke pendrive: '+path);if(ext==='html'){try{window.open(URL.createObjectURL(blob),'_blank')}catch(x){}}return path}catch(e){toast('Gagal simpan ke pendrive, fail dimuat turun biasa.')}}
   if(inArtifact()){const dl=await getDL();if(!dl){toast('Muat turun tidak tersedia di paparan ini. Gunakan Salin JSON.');return false}
     try{await dl.save({filename:name,data});toast('Fail disimpan: '+name);return true}
     catch(e){toast(e&&e.code==='declined'?'Simpanan dibatalkan.':'Tidak dapat menyimpan fail ('+((e&&e.code)||'ralat')+').');return false}}
@@ -586,12 +601,12 @@ Keselamatan
 `;
 async function dget(path,create){let d=PD.dir;for(const p of path.split('/').filter(Boolean))d=await d.getDirectoryHandle(p,{create:!!create});return d}
 async function fwriteRoot(root,path,data){const parts=path.split('/'),fn=parts.pop();let d=root;for(const q of parts.filter(Boolean))d=await d.getDirectoryHandle(q,{create:true});const w=await(await d.getFileHandle(fn,{create:true})).createWritable();await w.write(data);await w.close()}
-async function fwrite(path,data){await fwriteRoot(PD.dir,path,data);if(PD.m&&/^(data\/data\.json|resit\/|dokumen\/|penyata\/)/.test(path))mirrorWrite(path,data)}
+async function fwrite(path,data){await fwriteRoot(PD.dir,path,data);if(PD.m&&MIR.test(path))mirrorWrite(path,data)}
 function mirrorWrite(path,data){return fwriteRoot(PD.m,path,data).then(()=>{PD.mOk=true;PD.mAt=new Date();pdBadge()}).catch(()=>{PD.mOk=false;pdBadge()})}
 async function fget(path){try{const parts=path.split('/'),fn=parts.pop(),d=await dget(parts.join('/'),false);return await(await d.getFileHandle(fn)).getFile()}catch(e){return null}}
 async function fread(path){const f=await fget(path);return f?await f.text():null}
 async function fdel(path){try{const parts=path.split('/'),fn=parts.pop(),d=await dget(parts.join('/'),false);await d.removeEntry(fn)}catch(e){}
-  if(PD.m&&/^(resit\/|dokumen\/|penyata\/)/.test(path)){try{let d=PD.m;const parts=path.split('/'),fn=parts.pop();for(const q of parts)d=await d.getDirectoryHandle(q);await d.removeEntry(fn)}catch(e){}}}
+  if(PD.m&&MIR.test(path)){try{let d=PD.m;const parts=path.split('/'),fn=parts.pop();for(const q of parts)d=await d.getDirectoryHandle(q);await d.removeEntry(fn)}catch(e){}}}
 async function fexists(path){return!!(await fget(path))}
 async function fmove(from,to){const f=await fget(from);if(!f)return null;let dest=to,n=1;while(await fexists(dest)){dest=to.replace(/(\.[^./]+(\.enc)?)?$/,m=>`-${n}${m}`);n++}await fwrite(dest,f);await fdel(from);return dest}
 async function walk(dir,prefix=''){const out=[];for await(const[n,h]of dir.entries()){const pth=prefix+n;if(h.kind==='directory')out.push(...await walk(h,pth+'/'));else{const f=await h.getFile();out.push({p:pth,size:f.size})}}return out}
@@ -855,7 +870,7 @@ function reportInner(s,C,i){
   const mk=C.M[i],ref='LKB-'+mk.replace('-',''),rows=s.items.filter(it=>it.cat!=='pendapatan').map(it=>({it,r:C.rows[it.id],a:it.act[mk]||{}})).filter(x=>x.r.plan[i]||x.r.vals[i]||isPaid(x.a));
   const hs=s.items.filter(x=>x.cat==='hutang'&&x.baki>0),ts=s.items.filter(x=>x.cat==='tabung'),ev=eventInfo(s,C,i,6);
   const pct=C.income[i]?Math.round(C.tot[i]/C.income[i]*100):0,dsr=dsrOf(s,C,i);
-  return`<div class="doc">${docHead('LAPORAN KEWANGAN BULANAN',blnTahun(mk),[['No. rujukan',ref],['Senario',esc(s.name)],['Tarikh cetakan',fmtD(todayD())]])}
+  return`<div class="doc">${docHead('LAPORAN KEWANGAN BULANAN',blnTahun(mk),[['No. rujukan',ref],['Tarikh cetakan',fmtD(todayD())]])}
   <div class="kpi"><div><span>Pendapatan</span><b>RM ${RMp(C.income[i])}</b>${C.inc[i]?`<span style="text-transform:none">termasuk tambahan RM ${RMp(C.inc[i])}</span>`:''}</div><div><span>Jumlah keluar</span><b>RM ${RMp(C.tot[i])}</b><span style="text-transform:none">${pct}% daripada pendapatan</span></div><div><span>Baki</span><b class="${C.baki[i]<0?'neg':''}">RM ${RMp(C.baki[i])}</b></div><div class="hl"><span>Jangkaan bebas hutang</span><b>${freeTxt(C)}</b></div></div>
   <div class="line">Nisbah hutang (DSR): <b>${dsr.toFixed(1)}%</b> (${dsrBand(dsr)[0].toLowerCase()}) · Kadar simpanan: <b>${C.income[i]?(C.byCat.tabung[i]/C.income[i]*100).toFixed(1):0}%</b></div>
   <h2>1. Bayaran bulan ini</h2><table><thead><tr><th style="width:26px">Bil</th><th>Perkara</th><th>Jenis</th><th class="n">Dirancang (RM)</th><th class="n">Sebenar (RM)</th><th class="c">Tarikh</th></tr></thead><tbody>
@@ -965,7 +980,7 @@ const ST={selesai:['ok','SELESAI'],lebih:['ov','LEBIH'],separa:['pt','SEPARA'],l
 function jadualPrint(s,C,i,o,pg){
   const J=jadual(s,C,i,o),ref='JPB-'+J.mk.replace('-',''),bl=o.blank,td=todayD();
   const stat=x=>{const st=payStat(x.it,J.mk,x.plan,td);if(st.k==='tiada')return'<span class="na">—</span>';const[c,l]=ST[st.k];return`<span class="st ${c}">${l}</span>`};
-  return`<div class="doc">${docHead('JADUAL PEMBAYARAN BULANAN',blnTahun(J.mk),[['No. rujukan',ref],['Senario',esc(s.name)],['Tarikh cetakan',fmtD(td)]])}
+  return`<div class="doc">${docHead('JADUAL PEMBAYARAN BULANAN',blnTahun(J.mk),[['No. rujukan',ref],['Tarikh cetakan',fmtD(td)]])}
   <div class="kpi"><div><span>Perlu dibayar</span><b>RM ${RMp(J.tp)}</b></div><div><span>Telah dibayar</span><b>${bl?'<span class="wl"></span>':'RM '+RMp(J.tb)}</b></div><div><span>Baki belum dibayar</span><b class="${!bl&&J.tp-J.tb>0.004?'neg':''}">${bl?'<span class="wl"></span>':'RM '+RMp(Math.max(0,J.tp-J.tb))}</b></div><div class="hl"><span>Item selesai</span><b>${bl?'&nbsp;&nbsp;&nbsp;&nbsp;/ '+J.np:J.nb+' / '+J.np}</b></div></div>
   <table><thead><tr><th style="width:28px" class="c">Bil</th><th>Perkara</th><th class="c" style="width:11%">Tarikh akhir</th><th class="n" style="width:14%">Perlu dibayar (RM)</th><th class="n" style="width:13%">Dibayar (RM)</th><th class="c" style="width:12%">Tarikh bayar</th><th style="width:${bl?20:15}%">No. rujukan</th>${bl?'':'<th class="c" style="width:9%">Status</th>'}</tr></thead><tbody>
   ${J.secs.map(sec=>{const sp=sec.rows.reduce((t,x)=>t+x.plan,0),sb=sec.rows.filter(x=>x.paid).reduce((t,x)=>t+(x.amt||0),0);
@@ -976,12 +991,12 @@ function jadualPrint(s,C,i,o,pg){
   ${docFoot(ref,pg||'')}</div>`;
 }
 function tahunanPrint(s,C,y){
-  const ks=C.M.map((m,k)=>[m,k]).filter(([m])=>m.startsWith(y)).map(x=>x[1]),ref='RTH-'+y+'-'+(s.name.replace(/[^A-Za-z0-9]/g,'').slice(0,6).toUpperCase()||'S');
+  const ks=C.M.map((m,k)=>[m,k]).filter(([m])=>m.startsWith(y)).map(x=>x[1]),ref='RTH-'+y;
   const row=k=>{const J=jadual(s,C,k,{simp:false,bel:false}),hut=C.byCat.hutang[k]+C.byCat.ansuran[k];return{mk:C.M[k],inc:C.income[k],hut,bil:C.byCat.bil[k],bel:C.byCat.belanja[k],tab:C.byCat.tabung[k],tot:C.tot[k],baki:C.baki[k],debt:C.debt[k],done:J.nb+'/'+J.np}};
   const R=ks.map(row),sum=f=>R.reduce((a,r)=>a+r[f],0),d0=ks.length?(ks[0]>0?C.debt[ks[0]-1]:C.debt0):0,d1=R.length?R[R.length-1].debt:0;
   const mx=Math.max(1,d0,...R.map(r=>r.debt)),W=1000,H=130,bw=Math.min(W/Math.max(1,R.length),90);
   const chart=`<svg viewBox="0 0 ${W} ${H+18}" width="100%" height="120" preserveAspectRatio="none" style="display:block">${R.map((r,j)=>{const h=r.debt/mx*H;return`<rect x="${j*bw+bw*.18}" y="${H-h}" width="${bw*.64}" height="${Math.max(1,h)}" fill="#00a862" rx="2"/><text x="${j*bw+bw/2}" y="${H+14}" font-size="12" text-anchor="middle" fill="#6b737b">${BLN[+r.mk.split('-')[1]-1]}</text>`}).join('')}</svg>`;
-  return`<div class="doc wide">${docHead('RINGKASAN KEWANGAN TAHUNAN','TAHUN '+y,[['No. rujukan',ref],['Senario',esc(s.name)],['Tarikh cetakan',fmtD(todayD())]])}
+  return`<div class="doc wide">${docHead('RINGKASAN KEWANGAN TAHUNAN','TAHUN '+y,[['No. rujukan',ref],['Tarikh cetakan',fmtD(todayD())]])}
   <div class="kpi k5"><div><span>Jumlah pendapatan</span><b>RM ${RMp(sum('inc'))}</b></div><div><span>Jumlah keluar</span><b>RM ${RMp(sum('tot'))}</b></div><div><span>Hutang & ansuran dibayar</span><b>RM ${RMp(sum('hut'))}</b></div><div><span>Simpanan</span><b>RM ${RMp(sum('tab'))}</b></div><div class="hl"><span>Baki hutang</span><b>RM ${RMp(d1)}</b><span style="text-transform:none">turun RM ${RMp(Math.max(0,d0-d1))} tahun ini</span></div></div>
   <h2>Baki hutang setiap bulan</h2><div class="chart">${chart}</div>
   <h2>Butiran bulanan</h2><table><thead><tr><th>Bulan</th><th class="n">Pendapatan</th><th class="n">Hutang & ansuran</th><th class="n">Bil & komitmen</th><th class="n">Belanja harian</th><th class="n">Simpanan</th><th class="n">Jumlah keluar</th><th class="n">Baki</th><th class="n">Baki hutang</th><th class="c">Bayaran selesai</th></tr></thead><tbody>
@@ -998,7 +1013,7 @@ function penyataPrint(s,C,i){
   const li=s.items.filter(x=>x.cat==='hutang'&&C.rows[x.id].rem[i]>0.005).map(it=>({n:it.name,v:C.rows[it.id].rem[i],m:C.rows[it.id].vals[i]}));
   const tA=[...ts,...as].reduce((a,x)=>a+x.v,0),tL=li.reduce((a,x)=>a+x.v,0),dsr=dsrOf(s,C,i);
   const tbl=(h,rows,tot)=>`<table><thead><tr><th>${h}</th><th class="n">RM</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.n)}</td><td class="n">${RMp(r.v)}</td></tr>`).join('')||'<tr><td colspan="2" class="na">Tiada</td></tr>'}<tr class="tot"><td>${tot[0]}</td><td class="n">${RMp(tot[1])}</td></tr></tbody></table>`;
-  return`<div class="doc">${docHead('PENYATA KEDUDUKAN KEWANGAN','Setakat '+blnTahun(mk),[['No. rujukan',ref],['Senario',esc(s.name)],['Tarikh cetakan',fmtD(todayD())]])}
+  return`<div class="doc">${docHead('PENYATA KEDUDUKAN KEWANGAN','Setakat '+blnTahun(mk),[['No. rujukan',ref],['Tarikh cetakan',fmtD(todayD())]])}
   <div class="kpi"><div><span>Jumlah aset</span><b>RM ${RMp(tA)}</b></div><div><span>Jumlah liabiliti</span><b>RM ${RMp(tL)}</b></div><div class="hl"><span>Nilai bersih</span><b class="${tA-tL<0?'neg':''}">RM ${RMp(tA-tL)}</b></div><div><span>Nisbah hutang (DSR)</span><b>${dsr.toFixed(1)}%</b><span style="text-transform:none">${dsrBand(dsr)[0]}</span></div></div>
   <h2>A. Pendapatan bulanan</h2>${tbl('Sumber',[{n:'Gaji bersih',v:C.gaji[i]},...(s.gajiKasar>0?[]:[]),...incs.map(it=>({n:it.name,v:C.rows[it.id].vals[i]}))],['JUMLAH PENDAPATAN',C.income[i]])}
   ${s.gajiKasar>0?`<p class="sm" style="color:#6b737b;margin:4px 0 0">Gaji kasar: RM ${RMp(s.gajiKasar)} (digunakan untuk nisbah DSR).</p>`:''}
@@ -1014,7 +1029,7 @@ function penyataPrint(s,C,i){
 function prestasiPrint(s,C,y){
   const ks=C.M.map((m,k)=>[m,k]).filter(([m])=>m.startsWith(y)).map(x=>x[1]),P=prestasi(s,C,ks),T=P.tot,ref='PPB-'+y;
   const last=ks.filter(k=>C.M[k]<=todayD().slice(0,7)).pop();
-  return`<div class="doc">${docHead('LAPORAN PRESTASI PEMBAYARAN','TAHUN '+y,[['No. rujukan',ref],['Senario',esc(s.name)],['Tarikh cetakan',fmtD(todayD())]])}
+  return`<div class="doc">${docHead('LAPORAN PRESTASI PEMBAYARAN','TAHUN '+y,[['No. rujukan',ref],['Tarikh cetakan',fmtD(todayD())]])}
   <div class="kpi k5"><div class="hl"><span>Tepat masa</span><b>${P.pct===null?'—':P.pct+'%'}</b></div><div><span>Bayaran tepat</span><b>${T.tepat}</b></div><div><span>Lewat</span><b>${T.lewat}</b></div><div><span>Separa</span><b>${T.separa}</b></div><div><span>Tidak dibayar</span><b class="${T.belum?'neg':''}">${T.belum}</b></div></div>
   <div class="line">Dinilai: ${ks.length?mkLbl(C.M[ks[0]]):'—'} hingga ${last!==undefined?mkLbl(C.M[last]):'—'} · ${T.n} bayaran · Dirancang RM ${RMp(T.plan)} · Dibayar RM ${RMp(T.paid)}</div>
   ${P.items.length?`<table class="tight"><thead><tr><th>Perkara</th><th>Kumpulan</th><th class="c">Bayaran</th><th class="c">Tepat</th><th class="c">Lewat</th><th class="c">Separa</th><th class="c">Tidak dibayar</th><th class="n">Dirancang (RM)</th><th class="n">Dibayar (RM)</th><th class="c">% tepat</th></tr></thead><tbody>
@@ -1175,7 +1190,7 @@ function vData(){
    <div class="msg" id="xmsg">${UI.msg}</div>
    <h2 class="sect">Eksport ke Excel</h2><p class="muted">Semua senario, satu tab setiap senario, dengan formula JUMLAH, BAKI dan peratus yang betul. Menggunakan jumlah sebenar jika sudah direkod.</p><button class="btn" data-xexp>Muat turun .xlsx</button>
    ${pdSection()}
-   <h2 class="sect">Kunci PIN</h2>${!cryptoOK?'<p class="muted">Pelayar ini tidak menyokong penyulitan.</p>':CK?`<p class="muted">PIN aktif. Data disulitkan (AES-256) dalam pelayar ini.</p><label class="row muted" style="margin-bottom:8px">Kunci automatik selepas tidak aktif <select class="inp" id="alSel">${[0,2,5,10,15,30].map(m=>`<option value="${m}" ${+S.set.autolock===m?'selected':''}>${m?m+' minit':'Tidak'}</option>`).join('')}</select></label><div class="row"><button class="btn" data-lock>Kunci sekarang</button><button class="btn dng" data-pinoff>${UI.arm==='pinoff'?'Pasti buang PIN?':'Buang PIN'}</button></div>`:
+   <h2 class="sect">Kunci PIN</h2>${!cryptoOK?'<p class="muted">Pelayar ini tidak menyokong penyulitan.</p>':CK?`${securePanel()}<p class="muted">PIN aktif. Data disulitkan (AES-256)${PD.dir?' dalam pendrive':' dalam pelayar ini'}.</p><label class="row muted" style="margin-bottom:8px">Kunci automatik selepas tidak aktif <select class="inp" id="alSel">${[0,2,5,10,15,30].map(m=>`<option value="${m}" ${+S.set.autolock===m?'selected':''}>${m?m+' minit':'Tidak'}</option>`).join('')}</select></label><div class="row"><button class="btn" data-lock>Kunci sekarang</button><button class="btn dng" data-pinoff>${UI.arm==='pinoff'?'Pasti buang PIN?':'Buang PIN'}</button></div>`:
    `<p class="muted">Sulitkan data dalam pelayar ini dengan PIN 4–8 digit. <b>Jika PIN dilupa, data tidak boleh dibuka</b>, jadi simpan sandaran dahulu. Sandaran .json tidak disulitkan.</p>
    <form id="pinForm" class="form"><label>PIN baharu<input type="password" name="p1" inputmode="numeric" maxlength="8" autocomplete="new-password"></label><label>Ulang PIN<input type="password" name="p2" inputmode="numeric" maxlength="8" autocomplete="new-password"></label><div><button class="btn">Tetapkan PIN</button></div></form>`}</div>
   <div><h2>Sandaran</h2><p class="muted">Data disimpan dalam pelayar ini sahaja${storeOK?'':' <b class="neg">(storan pelayar tidak tersedia, simpan sandaran sebelum menutup halaman)</b>'}. Simpan sandaran secara berkala, dan gunakannya untuk pindah ke peranti lain. Gambar resit kekal dalam peranti ini sahaja dan tidak termasuk dalam sandaran.</p>
@@ -1227,7 +1242,7 @@ async function mirrorPick(){
 }
 async function mirrorSync(){
   if(!PD.m)return;let n=0;
-  try{if(PD.dir){for(const f of await walk(PD.dir)){if(!/^(data\/|resit\/|dokumen\/|penyata\/|cetakan\/|BACA)/.test(f.p))continue;let same=false;
+  try{if(PD.dir){for(const f of await walk(PD.dir)){if(!MIR.test(f.p))continue;let same=false;
         try{let d=PD.m;const parts=f.p.split('/'),fn=parts.pop();for(const q of parts)d=await d.getDirectoryHandle(q);same=(await(await d.getFileHandle(fn)).getFile()).size===f.size}catch(e){}
         if(!same){await fwriteRoot(PD.m,f.p,await fget(f.p));n++}}}
       else{await fwriteRoot(PD.m,'data/data.json',CK?await encEnvelope():JSON.stringify(S));n++}
@@ -1421,6 +1436,7 @@ function vDokumen(){
    <form id="docForm" class="form"><label>Item<select name="item">${its.map(it=>`<option value="${it.id}">${esc(it.name)}</option>`).join('')}</select></label><label>Nama dokumen<input name="name" placeholder="cth. Surat tawaran"></label><label>Catatan<input name="nota"></label><label>Fail<input type="file" name="file" accept=".pdf,image/*,.doc,.docx,.xls,.xlsx" required></label><div><button class="btn pri">Simpan dokumen</button></div></form>
    ${Object.keys(byItem).length?Object.entries(byItem).map(([id,ds])=>`<h3 style="margin-top:14px">${esc((s.items.find(x=>x.id===id)||{}).name||ds[0].itemName)}</h3><div class="ilist">${ds.map(d=>`<div class="it"><div><b>${esc(d.title||d.name)}</b><br><span class="muted">${esc(d.name)} · ${kb(d.size||0)} · ${fmtD(d.added)}${d.nota?' · '+esc(d.nota):''}</span></div><div class="row"><button class="btn sm" data-docv="${d.id}">Buka</button><button class="btn sm dng" data-docdel="${d.id}">${UI.arm==='dc'+d.id?'Pasti?':'Padam'}</button></div></div>`).join('')}</div>`).join(''):'<p class="muted">Belum ada dokumen.</p>'}
   </div></div>
+  ${daftarCetak()}
   <div class="sect"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Log rundingan dengan bank / AKPK</h2><button class="btn sm" data-doc="log">Cetak log</button></div>
    <p class="muted">Catat setiap panggilan, e-mel atau pertemuan: siapa, apa yang dibincang, apa yang dijanjikan. Susulan yang hampir tiba dipaparkan di Ringkasan.</p>
    <form id="logForm" class="form"><label>Tarikh<input type="date" name="date" value="${tdy}" required></label><label>Pihak<input name="pihak" required placeholder="cth. UOB, AKPK"></label><label>Berkaitan item<select name="item"><option value="">—</option>${its.map(it=>`<option value="${it.id}">${esc(it.name)}</option>`).join('')}</select></label>
@@ -2177,7 +2193,7 @@ function semakanPrint(y){
   G.forEach(g=>{const I=goalInfo(g,s,C,i);if(!I.ok)rec.push(`Matlamat "${g.nama}": perlu ${RMp(I.req)} sebulan, kini ${RMp(I.per)}.`)});
   const nx=s.items.filter(it=>it.cat==='hutang'&&it.baki>0&&C.rows[it.id].lang&&C.rows[it.id].lang.startsWith((+y+1)+'-'));nx.forEach(it=>rec.push(`${it.name} dijangka selesai ${mkLbl(C.rows[it.id].lang)}; rancang untuk mengalih ansurannya ke simpanan.`));
   if(!rec.length)rec.push('Teruskan rutin bulanan dan kemas kini nilai aset setiap suku tahun.');
-  return`<div class="doc">${docHead('LAPORAN SEMAKAN KEWANGAN TAHUNAN','Tahun '+y,[['No. rujukan',ref],['Senario',esc(s.name)],['Tarikh cetakan',fmtD(todayD())]])}
+  return`<div class="doc">${docHead('LAPORAN SEMAKAN KEWANGAN TAHUNAN','Tahun '+y,[['No. rujukan',ref],['Tarikh cetakan',fmtD(todayD())]])}
   <div class="kpi"><div><span>Wang masuk</span><b>RM ${RMp(st.in)}</b></div><div><span>Wang keluar</span><b>RM ${RMp(st.out)}</b></div><div><span>Hutang dikurangkan</span><b>RM ${RMp(d1!==null?Math.max(0,d0-d1):0)}</b></div><div class="hl"><span>Kekayaan bersih</span><b>${nw1?'RM '+RMp(nw1.aset-nw1.hutang):'—'}</b></div></div>
   <h2>1. Aliran tunai bulanan (transaksi)</h2><table class="tight"><thead><tr><th>Bulan</th><th class="n">Masuk (RM)</th><th class="n">Keluar (RM)</th><th class="n">Bersih (RM)</th></tr></thead><tbody>${ms.map(mk=>{const z=trxStats(tl.filter(t=>t.date.startsWith(mk)));return`<tr><td>${blnTahun(mk)}</td><td class="n">${RMp(z.in)}</td><td class="n">${RMp(z.out)}</td><td class="n ${z.in-z.out<0?'neg':''}">${RMp(z.in-z.out)}</td></tr>`}).join('')}<tr class="tot"><td>JUMLAH</td><td class="n">${RMp(st.in)}</td><td class="n">${RMp(st.out)}</td><td class="n">${RMp(st.in-st.out)}</td></tr></tbody></table>
   <h2>2. Hutang</h2><table><tbody><tr><td>Baki hutang awal tahun</td><td class="n">${RMp(d0)}</td></tr><tr><td>Baki hutang akhir tahun</td><td class="n">${d1!==null?RMp(d1):'—'}</td></tr>${settled.map(it=>`<tr><td>Selesai: ${esc(it.name)}</td><td class="n">${mkLbl(C.rows[it.id].lang)}</td></tr>`).join('')}</tbody></table>
@@ -2207,6 +2223,7 @@ async function openXlsx(){
   add('Matlamat',[['Matlamat','Sasaran (RM)','Bulan sasaran','Laras inflasi','Simpanan sedia ada']].concat(S.lt.goals.map(g=>[g.nama,+g.sasaran,g.tarikh,g.inflasi?'Ya':'Tidak',+g.ada||0])));
   add('Pembaharuan',[['Perkara','Jenis','Tarikh seterusnya','Kos','Setiap (bulan)','Catatan']].concat(S.lt.renew.map(r=>[r.nama,RJ[r.jenis]||'',r.tarikh,+r.kos||0,+r.kitaran||12,r.nota||''])));
   add('Langganan',[['Langganan','Kos','Kekerapan','Aktif','Terakhir digunakan']].concat(S.lt.sub.map(z=>[z.nama,+z.kos||0,z.kit,z.aktif===false?'Tidak':'Ya',z.guna||''])));
+  add('Daftar cetakan',[['Tarikh','No. rujukan','Versi','Dokumen','Cara','Lokasi','Catatan']].concat((S.cetak||[]).map(c=>[c.t.slice(0,16).replace('T',' '),c.ref,c.ver,c.tajuk,c.cara,c.path,c.nota||''])));
   add('Akaun',[['Akaun','Jenis']].concat(S.akaun.map(a=>[a.name,JENIS[a.jenis]||a.jenis])));
   add('Kamus data',D.concat([['Semua','Format tarikh','YYYY-MM-DD'],['Semua','Mata wang','Ringgit Malaysia (RM)'],['Semua','Sumber','Dieksport daripada SPKP pada '+todayD()+'. Sandaran penuh (.json) mengandungi semua data termasuk tetapan.']]));
   busy(false);const buf=XLSX.write(wb,{type:'array',bookType:'xlsx'});return saveFile('spkp-data-lengkap-'+todayD()+'.xlsx',new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
@@ -2235,6 +2252,7 @@ async function keepFile(base,file){const e2=extOf(file.name),img=/^(jpg|jpeg|png
 const renderLater=k=>requestAnimationFrame(()=>render(k));
 async function xChange(t,d,s){
   if(await lChange(t,d,s))return true;
+  if(S.cetak&&await mChange(t,d,s))return true;
   if(S.pa&&await paChange(t,d,s))return true;
   if(S.hr&&await jChange(t,d,s))return true;
   const y=cxY(),Y=S.cukai?cxYa(y):null,L=S.lt;
@@ -2280,6 +2298,8 @@ async function xChange(t,d,s){
 }
 async function xClick(b,d,s,arm){
   if(await lClick(b,d,s,arm))return true;
+  if(S.cetak&&await mClick(b,d,s,arm))return true;
+  if(await nClick(b,d,s,arm))return true;
   if(S.pa&&await paClick(b,d,s,arm))return true;
   if(S.hr&&await jClick(b,d,s,arm))return true;
   const y=cxY(),Y=S.cukai?cxYa(y):null,L=S.lt;
@@ -2617,7 +2637,7 @@ const TABN={ringkasan:'Ringkasan',papan:'Papan pemuka',pelan:'Pelan bulanan',rek
 function jMigrate(o){o.pa.dok=o.pa.dok||[];o.pa.kerjaya=o.pa.kerjaya||[];
   const h=o.hr=o.hr||{};['sampul','hajat','pinjam','kend','musim'].forEach(k=>h[k]=h[k]||[]);h.skor=h.skor||{};h.hajatHari=h.hajatHari||30;
   if(!h.musim.length)h.musim=[{id:uid(),nama:'Awal tahun persekolahan',bulan:'01',kw:'buku|kasut|beg|seragam|uniform|sekolah|alat tulis|pibg|stationery|mr diy|popular|baju sekolah'},{id:uid(),nama:'Hari Raya',bulan:'',kw:'raya|kuih|duit raya|langsir|baju melayu|kurung|bunga api|songkok'}];
-  o.set.tabsHide=o.set.tabsHide||[];if(o.set.wiz===undefined&&!o.isSample&&o.scen.some(z=>z.items.length))o.set.wiz=true;return o}
+  o.set.tabsHide=o.set.tabsHide||[];o.cetak=o.cetak||[];if(o.set.wiz===undefined&&!o.isSample&&o.scen.some(z=>z.items.length))o.set.wiz=true;return o}
 /* ===== Slip: pukal, grid, eksport ===== */
 async function slipBulk(files,s){
   const out={ok:[],dup:[],bad:[]};let nn=0;
@@ -2702,6 +2722,7 @@ function vCari(){
     add('Log rundingan','dokumen',S.log.filter(l=>hit(l.pihak)||hit(l.ringkasan)||hit(l.tindakan)).map(l=>[fmtD(l.date)+' · '+l.pihak+' · '+l.ringkasan.slice(0,60),'']));
     add('Aset & polisi','jangka',[...S.lt.harta.filter(h=>hit(h.nama)||hit(h.penama)).map(h=>[h.nama+' · '+(HJ[h.jenis]||''),RM(hLast(h)),{lts:'kekayaan'}]),...S.lt.polisi.filter(p=>hit(p.nama)||hit(p.syarikat)||hit(p.no)).map(p=>[p.nama+' · '+(p.syarikat||''),RM(+p.premium||0),{lts:'perlindungan'}])]);
     add('Pembaharuan & langganan','jangka',[...S.lt.renew.filter(r=>hit(r.nama)).map(r=>[r.nama+' · '+fmtD(r.tarikh),RM(+r.kos||0),{lts:'pembaharuan'}]),...S.lt.sub.filter(z=>hit(z.nama)).map(z=>[z.nama,RM(+z.kos||0),{lts:'pembaharuan'}])]);
+    add('Daftar cetakan','dokumen',(S.cetak||[]).filter(c=>hit(c.ref)||hit(c.tajuk)||hit(c.nota)).map(c=>[c.ref+' · '+c.tajuk+(c.nota?' · '+c.nota:''),fmtD(c.t.slice(0,10))]));
     add('Belanja harian','harian',[...S.hr.hajat.filter(h=>hit(h.nama)).map(h=>['Hajat · '+h.nama,RM(+h.harga||0),{hs:'hajat'}]),...S.hr.pinjam.filter(p=>hit(p.nama)||hit(p.nota)).map(p=>['Pinjam · '+p.nama,RM(+p.amt||0),{hs:'pinjam'}])]);
   }
   const tot=G.reduce((a,g)=>a+g.rows.length,0);
@@ -2853,10 +2874,7 @@ const TIP={DSR:'Nisbah hutang (Debt Service Ratio): jumlah bayaran hutang sebula
 const tip=k=>`<button class="tip" type="button" data-tip="${k}" aria-label="Apa maksud ${k}?">?</button>`;
 function uiInit(){
   if($('#bnav'))return;
-  const nav=$('#nav');if(nav&&!$('#navg')){const g=document.createElement('div');g.id='navg';g.className='navg';g.innerHTML=NAVG.map(([k,l])=>`<button type="button" data-navg="${k}">${l}</button>`).join('');nav.parentNode.insertBefore(g,nav)}
-  const row=$('.top .row');if(row&&!$('#cetakM')){row.insertAdjacentHTML('afterbegin',`<span id="saved" aria-live="polite"></span>`);
-    const ub=$('#undoBtn');if(ub)ub.insertAdjacentHTML('afterend',`<button class="btn sm" id="undoList" aria-label="Senarai perubahan" title="Senarai perubahan">▾</button>`);
-    const cari=row.querySelector('a[href="#cari"]');if(cari)cari.insertAdjacentHTML('afterend',`<details id="cetakM" class="dd"><summary class="btn sm">Cetak ▾</summary><div class="ddm">${PRINTS.map(([k,l])=>`<button class="btn sm" data-doc="${k}">${l}</button>`).join('')}</div></details>`)}
+  const nav=$('#nav'),top=$('header .top');if(nav&&top&&!$('#navg')){const g=document.createElement('div');g.id='navg';g.className='navg';g.setAttribute('role','tablist');g.innerHTML=NAVG.map(([k,l])=>`<button type="button" data-navg="${k}">${l}</button>`).join('');top.insertBefore(g,top.querySelector('.hact'))}
   document.body.insertAdjacentHTML('beforeend',`<nav id="bnav" aria-label="Navigasi utama"><a href="#ringkasan" data-b="ringkasan"><span aria-hidden="true">⌂</span>Ringkasan</a><a href="#rekod" data-b="rekod"><span aria-hidden="true">✓</span>Bayar</a><a href="#transaksi" data-b="transaksi"><span aria-hidden="true">⇄</span>Transaksi</a><button type="button" data-lagi><span aria-hidden="true">☰</span>Lagi</button></nav>
    <button id="fab" type="button" aria-label="Tindakan pantas" data-fab>+</button><div id="busy" role="status" aria-live="polite"><i></i><span></span></div><input type="file" id="fabCam" accept="image/*" capture="environment" hidden>`);
 }
@@ -2864,11 +2882,11 @@ const PRINTS=[['laporan','Laporan bulanan'],['jadual','Jadual pembayaran'],['tah
 function navUpdate(){
   uiInit();const H=new Set((S.set&&S.set.tabsHide)||[]),v=UI.view,g=groupOf(v)||UI.navg||'harian';UI.navg=g;UI.lastTab=UI.lastTab||{};if(groupOf(v))UI.lastTab[g]=v;
   const G=NAVG.find(x=>x[0]===g);document.querySelectorAll('#navg button').forEach(b=>b.classList.toggle('on',b.dataset.navg===g&&groupOf(v)===g));
-  document.querySelectorAll('#nav a').forEach(a=>{const k=a.hash.slice(1);a.style.display=(G[2].includes(k)&&(!H.has(k)||k===v))?'':'none'});
+  let vis=0;document.querySelectorAll('#nav a').forEach(a=>{const k=a.hash.slice(1),sh=G[2].includes(k)&&(!H.has(k)||k===v);a.style.display=sh?'':'none';if(sh)vis++});
+  const nv=$('#nav');if(nv){nv.classList.toggle('one',vis<=1&&!document.body.classList.contains('ringkas'));let ch=$('#scChip');if(S.scen.length>1){if(!ch){nv.insertAdjacentHTML('beforeend','<button class="btn sm" id="scChip" data-lagi></button>');ch=$('#scChip')}ch.textContent='Senario: '+sc().name;ch.style.display=''}else if(ch)ch.style.display='none';if(S.scen.length>1)nv.classList.remove('one')}
   document.querySelectorAll('#bnav [data-b]').forEach(a=>a.classList.toggle('on',a.dataset.b===v));
   const set=S.set||{},root=document.documentElement;root.dataset.theme=set.theme&&set.theme!=='auto'?set.theme:'';const ac=ACC[set.accent]||ACC.hijau;root.style.setProperty('--g',ac[0]);root.style.setProperty('--gd',ac[1]);
   document.body.style.zoom=set.fs&&set.fs!=1?set.fs:'';document.body.classList.toggle('onehand',!!set.onehand);document.body.classList.toggle('fokus',!!set.fokus);
-  const ub=$('#undoList');if(ub)ub.disabled=!hist.length;
 }
 function postRender(){
   /* sub-tab menjadi menu lungsur di telefon */
@@ -2945,7 +2963,7 @@ function qaCam(file){const s=sc(),C=calc(s),mk=today(),k=C.M.indexOf(mk),its=k<0
 function lagiSheet(){const H=new Set(S.set.tabsHide||[]);sheet(`<div class="row" style="justify-content:space-between"><h3 style="margin:0">Menu</h3><button class="btn sm" data-shclose aria-label="Tutup">×</button></div>
   <a class="btn" href="#cari" style="display:flex;text-decoration:none;color:inherit;margin:10px 0">Cari semua rekod</a>
   ${NAVG.map(([k,l,tabs])=>`<h4 class="lg">${l}</h4><div class="lgl">${tabs.filter(t=>!H.has(t)).map(t=>`<a href="#${t}" class="${UI.view===t?'on':''}">${TABN[t]}</a>`).join('')}</div>`).join('')}
-  <h4 class="lg">Tindakan</h4><div class="lgl"><button class="btn sm" data-undomenu>Buat asal…</button><button class="btn sm" data-shring>${document.body.classList.contains('ringkas')?'Semua tab':'Mod ringkas'}</button><button class="btn sm" data-shpriv>${document.body.classList.contains('priv')?'Tunjuk angka':'Sembunyi angka'}</button>${S.scen.length>1?`<select class="inp" data-shsc aria-label="Senario">${S.scen.map(z=>`<option value="${z.id}" ${z.id===S.active?'selected':''}>${esc(z.name)}</option>`).join('')}</select>`:''}</div>
+  <h4 class="lg">Tindakan</h4><div class="lgl"><button class="btn sm" data-undomenu>Sejarah perubahan…</button><button class="btn sm" data-shring>${document.body.classList.contains('ringkas')?'Semua tab':'Mod ringkas'}</button><button class="btn sm" data-shpriv>${document.body.classList.contains('priv')?'Tunjuk angka':'Sembunyi angka'}</button>${S.scen.length>1?`<select class="inp" data-shsc aria-label="Senario">${S.scen.map(z=>`<option value="${z.id}" ${z.id===S.active?'selected':''}>${esc(z.name)}</option>`).join('')}</select>`:''}</div>
   <h4 class="lg">Cetak</h4><div class="lgl">${PRINTS.map(([k,l])=>`<button class="btn sm" data-doc="${k}">${l}</button>`).join('')}</div>
   <h4 class="lg">Paparan</h4>${dispPanel(true)}`)}
 function dispPanel(compact){const s=S.set;return`${compact?'':'<h2 class="sect">Paparan</h2><p class="muted">Tema, warna, saiz teks dan susunan untuk telefon.</p>'}<div class="form"><label>Tema<select class="inp" data-setp="theme">${[['auto','Ikut peranti'],['light','Cerah'],['dark','Gelap']].map(([k,v])=>`<option value="${k}" ${(s.theme||'auto')===k?'selected':''}>${v}</option>`).join('')}</select></label>
@@ -3059,6 +3077,85 @@ async function lSubmit(f,F,s){
 })();
 
 function emptyBox(t,d,act){return`<div class="emp"><b>${esc(t)}</b><p class="muted">${esc(d)}</p>${act||''}</div>`}
+
+/* ---------- DAFTAR CETAKAN ---------- */
+const DCJ={laporan:'Laporan bulanan',jadual:'Jadual pembayaran',tahunan:'Ringkasan tahunan',penyata:'Penyata kedudukan kewangan',prestasi:'Prestasi pembayaran',transaksi:'Penyata transaksi',log:'Log rundingan',cukai:'Ringkasan e-Filing BE',audit:'Pakej audit cukai',gaji:'Penyata gaji tahunan',semakan:'Semakan tahunan',waris:'Fail rujukan waris'};
+function regPrep(D){const refs=[...new Set([...D.html.matchAll(/No\. rujukan<\/span><b>([^<]+)</g)].map(m=>m[1]))],base=refs.length?refs[0]+(refs.length>1?' +'+(refs.length-1):''):D.fname,ver=S.cetak.filter(c=>c.base===base).length+1;return{refs,base,ver,ref:ver>1?refs.map(r=>r+'-'+ver).join(', '):refs.join(', ')||base}}
+function regApply(html,v){if(v.ver<2)return html;let h=html;v.refs.forEach(r=>{h=h.replace(new RegExp(r.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![-\\w])','g'),r+'-'+v.ver)});return h}
+function regAdd(D,v,cara,path){S.cetak.push({id:uid(),base:v.base,ref:v.ref,ver:v.ver,jenis:UI.doc,tajuk:D.title,t:new Date().toISOString(),cara,path:path||'',nota:''});UI.lastAct='Cetakan '+v.ref;commit(true)}
+function daftarCetak(){
+  const L=S.cetak.slice().sort((a,b)=>a.t<b.t?1:-1),ys=[...new Set(L.map(c=>c.t.slice(0,4)))].sort().reverse(),y=UI.dcY||'',j=UI.dcJ||'',q=(UI.dcQ||'').toLowerCase().trim();
+  const F=L.filter(c=>(!y||c.t.startsWith(y))&&(!j||c.jenis===j)&&(!q||(c.ref+' '+c.tajuk+' '+(c.nota||'')).toLowerCase().includes(q)));
+  const dt=t=>{const d=new Date(t);return fmtD(t.slice(0,10))+' '+d.toLocaleTimeString('ms-MY',{hour:'2-digit',minute:'2-digit'})};
+  return`<div class="sect" id="daftarCetak"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Daftar cetakan <span class="chip">${L.length}</span></h2>${L.length?'<button class="btn sm" data-dccsv>Eksport daftar (.csv)</button>':''}</div>
+   <p class="muted">Setiap cetakan yang dimuat turun atau dicetak direkod di sini. Dokumen yang sama dicetak semula mendapat nombor versi, contohnya LKB-202612-2. Gunakan Catatan untuk merekod kepada siapa salinan diserahkan.</p>
+   ${L.length?`<div class="row" style="margin-bottom:8px"><select class="inp" id="dcY" aria-label="Tahun"><option value="">Semua tahun</option>${ys.map(v=>`<option ${v===y?'selected':''}>${v}</option>`).join('')}</select><select class="inp" id="dcJ" aria-label="Jenis"><option value="">Semua jenis</option>${Object.entries(DCJ).filter(([k])=>L.some(c=>c.jenis===k)).map(([k,v])=>`<option value="${k}" ${k===j?'selected':''}>${v}</option>`).join('')}</select><input class="inp" id="dcQ" placeholder="Cari no. rujukan atau catatan" value="${esc(UI.dcQ||'')}" aria-label="Cari"></div>
+   <div class="scroll"><table class="t stack"><thead><tr><th>Tarikh & masa</th><th>No. rujukan</th><th>Dokumen</th><th>Cara</th><th>Catatan</th><th></th></tr></thead><tbody>${F.map(c=>`<tr><td>${dt(c.t)}</td><td><b>${esc(c.ref)}</b>${c.ver>1?` <span class="chip">versi ${c.ver}</span>`:''}</td><td>${esc(c.tajuk)}${c.path?`<br><span class="muted" style="word-break:break-all">${esc(c.path)}</span>`:''}</td><td>${esc(c.cara)}</td>
+    <td><input class="inp" style="width:100%;min-width:160px;text-align:left" data-dcn="${c.id}" value="${esc(c.nota||'')}" placeholder="cth. Diserahkan ke AKPK" aria-label="Catatan ${esc(c.ref)}"></td>
+    <td><div class="row">${c.path&&PD.dir?`<button class="btn sm" data-dcopen="${c.id}">Buka</button>`:''}<button class="btn sm" data-doc="${c.jenis}">Cetak semula</button><button class="btn sm dng" data-dcdel="${c.id}">${UI.arm==='dcx'+c.id?'Pasti?':'Padam'}</button></div></td></tr>`).join('')||'<tr><td colspan="6" class="muted">Tiada rekod sepadan.</td></tr>'}</tbody></table></div>`
+   :emptyBox('Belum ada cetakan direkod','Cetakan akan direkod secara automatik apabila anda menekan Muat turun atau Cetak / PDF pada mana-mana dokumen.')}</div>`;
+}
+async function mChange(t,d,s){
+  if(d.dcn){const c=S.cetak.find(z=>z.id===d.dcn);if(c){c.nota=t.value.trim();commit(true)}return true}
+  if(t.id==='dcY'){UI.dcY=t.value;renderLater(true);return true}
+  if(t.id==='dcJ'){UI.dcJ=t.value;renderLater(true);return true}
+  if(t.id==='dcQ'){UI.dcQ=t.value;renderLater(true);return true}
+  return false;
+}
+async function mClick(b,d,s,arm){
+  if(d.dccsv!==undefined){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',csv=['Tarikh,Masa,No. rujukan,Versi,Dokumen,Cara,Lokasi,Catatan'].concat(S.cetak.slice().sort((a,b)=>a.t<b.t?-1:1).map(c=>{const dd=new Date(c.t);return[c.t.slice(0,10),dd.toLocaleTimeString('ms-MY',{hour:'2-digit',minute:'2-digit'}),c.ref,c.ver,c.tajuk,c.cara,c.path,c.nota].map(q).join(',')})).join('\r\n');saveFile('daftar-cetakan-'+todayD()+'.csv','﻿'+csv,'text/csv');return true}
+  if(d.dcopen){const c=S.cetak.find(z=>z.id===d.dcopen);if(c&&c.path){try{let f=c.path.endsWith('.enc')?await pdResitRead(c.path,CK):await fget(c.path);if(!f&&!c.path.endsWith('.enc')&&await fexists(c.path+'.enc')){c.path+='.enc';f=await pdResitRead(c.path,CK)}if(!f)return toastX('Fail tidak dijumpai dalam folder cetakan. Mungkin telah dialihkan ke arkib.'),true;window.open(URL.createObjectURL(new Blob([f],{type:'text/html'})),'_blank')}catch(x){toastX('Fail tidak dapat dibuka.')}}return true}
+  if(d.dcdel){if(!arm('dcx'+d.dcdel))return true;S.cetak=S.cetak.filter(z=>z.id!==d.dcdel);commit(true);return true}
+  return false;
+}
+
+/* ---------- KESELAMATAN FOLDER: SULITKAN SEMUA FAIL DALAM PENDRIVE ---------- */
+const MIR=/^(data\/|resit\/|dokumen\/|penyata\/|cukai\/|aset\/|slip\/|perkhidmatan\/|arkib\/|cetakan\/|eksport\/|BACA)/;
+const SAFE=p=>/^(lib\/|Buka SPKP\.html$|BACA SAYA\.txt$|Buat ikon desktop\.cmd$|desktop\.ini$|autorun\.inf$|\.DS_Store$)/i.test(p)||/\.html$/i.test(p)&&!p.includes('/');
+const isEnvTxt=t=>{try{const o=JSON.parse(t);return!!(o&&o.ct&&o.salt&&o.iv)}catch(e){return false}};
+async function encJSON(txt,key){const iv=crypto.getRandomValues(new Uint8Array(12)),ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,te.encode(txt));return JSON.stringify({v:1,salt:b64(SALT),iv:b64(iv),ct:b64(ct)})}
+async function decJSON(txt,key){const o=JSON.parse(txt);return td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(o.iv)},key,ub64(o.ct)))}
+function repath(from,to){
+  allRecs().forEach(r=>{if(r.path===from)r.path=to});
+  eachResit((sc0,it,mk,a)=>{if(a.resit===from)a.resit=to});
+  (S.cetak||[]).forEach(c=>{if(c.path===from)c.path=to});
+}
+async function secureScan(){
+  if(!PD.dir)return null;const all=await walk(PD.dir),out=[];
+  for(const f of all){if(SAFE(f.p)||/\.enc$/i.test(f.p))continue;
+    if(/\.json$/i.test(f.p)&&/^data\//.test(f.p)){try{const t=await fread(f.p);if(isEnvTxt(t))continue}catch(e){}}
+    out.push(f)}
+  const by={};out.forEach(f=>{const k=f.p.includes('/')?f.p.split('/')[0]:'(akar)';(by[k]=by[k]||[]).push(f)});return{list:out,by};
+}
+async function secureFix(o){
+  o=o||{};if(!PD.dir||!CK)return 0;const R=await secureScan();let n=0;
+  for(const f of R.list){if(o.skipOut&&/^(cetakan|eksport)\//.test(f.p))continue;
+    try{if(/\.json$/i.test(f.p)&&/^data\//.test(f.p)){const t=await fread(f.p);await fwrite(f.p,await encJSON(t,CK));n++;continue}
+      const b=await fget(f.p);if(!b)continue;await pdResitWrite(f.p+'.enc',b,CK);await fdel(f.p);repath(f.p,f.p+'.enc');n++}catch(e){}
+    busy(`Menyulitkan ${n} fail…`)}
+  busy(false);return n;
+}
+async function secureUnfix(key){
+  if(!PD.dir||!key)return 0;const all=await walk(PD.dir);let n=0;
+  for(const f of all){if(SAFE(f.p))continue;
+    try{if(/\.json$/i.test(f.p)&&/^data\/sandaran\//.test(f.p)){const t=await fread(f.p);if(isEnvTxt(t)){await fwrite(f.p,await decJSON(t,key));n++}continue}
+      if(/\.enc$/i.test(f.p)){const b=await pdResitRead(f.p,key);if(!b)continue;const np=f.p.replace(/\.enc$/i,'');await fwrite(np,b);await fdel(f.p);repath(f.p,np);n++}}catch(e){}}
+  return n;
+}
+async function idbSnapCrypt(from,to){try{const ks=(await IDB.op('readonly',st=>st.getAllKeys(),'k')).filter(k=>/^snap-/.test(k));for(const k of ks){const v=await IDB.kget(k);if(typeof v!=='string')continue;
+  if(to&&!isEnvTxt(v))await IDB.kput(k,await encJSON(v,to));else if(!to&&from&&isEnvTxt(v))await IDB.kput(k,await decJSON(v,from))}}catch(e){}}
+function securePanel(){
+  if(!PD.dir||!CK)return'';const R=UI.secScan;
+  return`<div class="card" style="margin-top:12px"><h3 style="margin-top:0">Semakan keselamatan folder pendrive</h3><p class="muted" style="margin-top:0">Fail yang boleh dibuka terus dari pendrive tanpa PIN. Data utama, resit, dokumen, penyata, slip dan sandaran sepatutnya bersulit (.enc).</p>
+   <label class="row" style="margin-bottom:8px"><input type="checkbox" class="chk" data-setc="encOut" ${S.set.encOut?'checked':''}> Sulitkan juga cetakan dan eksport yang disimpan ke pendrive (buka melalui Daftar cetakan)</label>
+   <div class="row"><button class="btn" data-secscan>Semak sekarang</button>${R&&R.list.length?`<button class="btn pri" data-secfix>Sulitkan ${R.list.length} fail</button>`:''}</div>
+   ${R?(R.list.length?`<ul class="list">${Object.entries(R.by).map(([k,L])=>`<li><span><b>${esc(k)}/</b><br><span class="muted">${L.slice(0,3).map(f=>esc(f.p.split('/').pop())).join(', ')}${L.length>3?' …':''}</span></span><span class="chip w">${L.length} fail</span></li>`).join('')}</ul><p class="muted">Selepas disulitkan, fail ini hanya boleh dibuka melalui SPKP dengan PIN.</p>`:'<p class="pos">Semua fail data dalam pendrive bersulit.</p>'):''}</div>`;
+}
+async function nClick(b,d,s,arm){
+  if(d.secscan!==undefined){busy('Menyemak folder…');try{UI.secScan=await secureScan()}catch(e){toastX('Folder tidak dapat dibaca.')}busy(false);render(true);return true}
+  if(d.secfix!==undefined){const n=await secureFix({});UI.secScan=await secureScan();commit(true);toastX(n+' fail disulitkan.');return true}
+  return false;
+}
 
 /* ---------- RENDER ---------- */
 const VIEWS={ringkasan:vRingkasan,pelan:vPelan,rekod:vRekod,transaksi:vTransaksi,analisis:vAnalisis,item:vItem,dokumen:vDokumen,strategi:vStrategi,senario:vSenario,cukai:vCukai,pa:vPA,jangka:vJangka,papan:vPapan,harian:vHarian,cari:vCari,data:vData};
@@ -3226,7 +3323,7 @@ document.addEventListener('click',async e=>{
   if(d.today){const[id,mk]=d.today.split('|'),it=findIt(id);if(!it)return;const a=it.act[mk]=it.act[mk]||{};a.paid=true;a.tarikh=todayD();return commit(true)}
   if(d.unpay){const[id,mk]=d.unpay.split('|'),it=findIt(id);if(!it)return;const a=it.act[mk]||{};delete a.paid;delete a.tarikh;delete a.amt;if(!a.ref&&!a.resit)delete it.act[mk];return commit(true)}
   if(d.doc)return openDoc(d.doc);
-  if(d.docdl!==undefined){const D=docBuild(UI.doc);if(UI.doc==='jadual'){const C0=calc(s),i0=clampIdx(C0);s.printed=s.printed||{};for(let k=i0;k<Math.min(C0.n,i0+(UI.jN||1));k++)s.printed[C0.M[k]]=todayD();save();setTimeout(rutinPanel,50)}return saveFile(D.fname+'.html',docFile(D),'text/html')}
+  if(d.docdl!==undefined){const D=docBuild(UI.doc);if(UI.doc==='jadual'){const C0=calc(s),i0=clampIdx(C0);s.printed=s.printed||{};for(let k=i0;k<Math.min(C0.n,i0+(UI.jN||1));k++)s.printed[C0.M[k]]=todayD();save();setTimeout(rutinPanel,50)}const v=regPrep(D);D.html=regApply(D.html,v);if(v.ver>1)D.fname+='-v'+v.ver;const nm=D.fname+'.html',yr=(nm.match(/(20\d\d)/)||[0,todayD().slice(0,4)])[1];const ok=await saveFile(nm,docFile(D),'text/html');if(ok!==false)regAdd(D,v,typeof ok==='string'?(ok.endsWith('.enc')?'Simpan bersulit (pendrive)':'Muat turun (pendrive)'):'Muat turun',typeof ok==='string'?ok:nm);return}
   if(d.ics!==undefined){const C=calc(s),i=clampIdx(C),R=buildICS(s,C,i,12);if(!R.cnt)return toast('Tiada bayaran dengan tarikh akhir. Tetapkan tarikh akhir di tab Item dahulu.');return saveFile(`peringatan-bayaran-${C.M[i]}.ics`,R.txt,'text/calendar')}
   if(d.resit){UI.resitFor=d.resit;$('#resitIn').click();return}
   if(d.resitv)return viewResit(d.resitv);
@@ -3240,7 +3337,7 @@ document.addEventListener('click',async e=>{
     for(let m=0;m<C.n-i;m++){const mk=C.M[i+m],p=r.pays[m];debts.forEach((x,j)=>{x.it.ov[mk]=p?r2(p[j]):0;if(x.rate>0)x.it.fp=true})}
     commit();return toast('Bayaran hutang dalam pelan dikemas kini. Tekan ↶ untuk buat asal.')}
   if(d.repclose!==undefined){$('#rep')?.remove();return}
-  if(d.repprint!==undefined){try{window.print()}catch(x){}return toast('Jika tetingkap cetak tidak muncul, muat turun .html dan cetak dari pelayar.')}
+  if(d.repprint!==undefined){try{const D=docBuild(UI.doc),v=regPrep(D);if(v.ver>1)document.querySelectorAll('#rep .doc').forEach(el=>el.innerHTML=regApply(el.innerHTML,v));regAdd(D,v,'Cetak / PDF','')}catch(x){}try{window.print()}catch(x){}return toast('Jika tetingkap cetak tidak muncul, muat turun .html dan cetak dari pelayar.')}
   if(d.newsc!==undefined){const x=blankScen('Senario '+(S.scen.length+1));S.scen.push(x);S.active=x.id;return commit()}
   if(d.act){S.active=d.act;UI.m=null;return commit()}
   if(d.dup){const o=S.scen.find(z=>z.id===d.dup),x=JSON.parse(JSON.stringify(o)),map={};x.id=uid();x.name=o.name+' (salinan)';x.items.forEach(it=>{const n=uid();map[it.id]=n;it.id=n});x.events.forEach(ev=>{ev.id=uid();if(ev.tabung)ev.tabung=map[ev.tabung]||''});S.scen.push(x);S.active=x.id;return commit()}
@@ -3253,7 +3350,7 @@ document.addEventListener('click',async e=>{
   if(d.restore!==undefined)return restore($('#jtxt').value);
   if(d.xexp!==undefined){try{await loadXLSX();const buf=XLSX.write(buildXlsx(S,XLSX),{type:'array',bookType:'xlsx'});return saveFile('spkp-'+todayD()+'.xlsx',new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))}catch(x){return toast(x.message||'Eksport gagal.')}}
   if(d.lock!==undefined)return doLock(false);
-  if(d.pinoff!==undefined){if(arm('pinoff')){await resitRekey(CK,null);if(PD.dir)await pdRekey(CK,null);CK=null;SALT=null;try{localStorage.removeItem(KEYE)}catch(x){}save();render();toast('PIN dibuang. Data kini tidak disulitkan.')}return}
+  if(d.pinoff!==undefined){if(arm('pinoff')){await resitRekey(CK,null);if(PD.dir){await pdRekey(CK,null);await secureUnfix(CK)}else await idbSnapCrypt(CK,null);CK=null;SALT=null;try{localStorage.removeItem(KEYE)}catch(x){}save();render();toast('PIN dibuang. Data kini tidak disulitkan.')}return}
   if(d.install!==undefined&&INST){INST.prompt();INST=null;return}
   if(d.sample!==undefined){S=migrate(sample());UI.m=null;return commit()}
   if(d.wipe!==undefined){if(arm('wipe')){IDB.clear().catch(()=>{});const x=blankScen('Pelan saya');S=migrate({v:2,active:x.id,scen:[x],set:S.set});UI.m=null;UI.view='ringkasan';UI.edit=null;commit()}return}
@@ -3279,7 +3376,7 @@ document.addEventListener('submit',async e=>{
   if(f.id==='asForm'){s.aset=s.aset||[];s.aset.push({id:uid(),name:String(F.get('name')).trim(),nilai:val(F.get('nilai'))||0});return commit()}
   if(f.id==='evForm'){const mk=F.get('mk');if(!/^\d{4}-\d{2}$/.test(mk))return;s.events.push({id:uid(),name:String(F.get('name')).trim(),mk,amt:val(F.get('amt'))||0,yearly:!!F.get('yearly'),tabung:F.get('tabung')||''});return commit()}
   if(f.id==='pinForm'){const p1=String(F.get('p1')),p2=String(F.get('p2'));if(!/^\d{4,8}$/.test(p1))return toast('PIN mesti 4 hingga 8 digit.');if(p1!==p2)return toast('PIN tidak sepadan.');
-    SALT=crypto.getRandomValues(new Uint8Array(16));CK=await deriveKey(p1,SALT);try{if(PD.dir)await pdRekey(null,CK);await encWrite();localStorage.removeItem(KEY);await resitRekey(null,CK);toast('PIN ditetapkan. Data dan resit kini disulitkan.')}catch(x){CK=null;toast('Gagal menyulitkan data.')}return render()}
+    SALT=crypto.getRandomValues(new Uint8Array(16));CK=await deriveKey(p1,SALT);try{if(PD.dir)await pdRekey(null,CK);await encWrite();localStorage.removeItem(KEY);await resitRekey(null,CK);let nn=0;if(PD.dir)nn=await secureFix({skipOut:!S.set.encOut});else await idbSnapCrypt(null,CK);save();toast('PIN ditetapkan. Data, resit, dokumen dan sandaran kini disulitkan'+(nn?` (${nn} fail)`:'')+'.')}catch(x){CK=null;toast('Gagal menyulitkan data.')}return render()}
 });
 document.addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'&&!locked){const t=e.target;if(t.matches&&t.matches('input,textarea,select'))return;e.preventDefault();undo()}
