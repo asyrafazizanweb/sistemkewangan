@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#00a862">
-<title>Pelan Penyelesaian Hutang</title>
-<meta name="claude:search" content="Aplikasi perancang hutang dan aliran tunai bulanan dalam Bahasa Melayu. Pengguna mengimport jadual Excel pelan hutang, mengisi bayaran dalam grid atau paparan sebulan, menanda tarikh bayar dan baki penyata, mencetak jadual pembayaran bulanan, mengagih baki gaji, membandingkan senario dan strategi snowball atau avalanche, mencetak laporan bulanan dan mengeksport ke Excel. Rupa bersih seperti halaman grafik akhbar dengan jalur hijau, carta baki hutang dan garis masa langsai, boleh dikunci dengan PIN. Juga dikenali sebagai debt payoff planner, budget tracker, pelan kewangan.">
+<title>SPKP · Sistem Pengurusan Kewangan Peribadi</title>
+<meta name="claude:search" content="SPKP, Sistem Pengurusan Kewangan Peribadi: aplikasi Bahasa Melayu untuk merancang penyelesaian hutang, merekod bayaran dan transaksi bulanan, menyimpan penyata bank dan dokumen, serta mencetak laporan kewangan. Pengguna mengimport Excel atau penyata bank, menanda bayaran, menjalankan rutin hujung bulan dan melihat analisis trend. Rupa bersih seperti halaman grafik akhbar dengan jalur hijau. Juga dikenali sebagai debt payoff planner, budget tracker, pengurus kewangan.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -32,7 +32,7 @@ button,input,select{font:inherit;color:inherit}input,select{font-size:16px}a{col
 <style>
 header{border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:20}
 .top{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding-top:14px}
-.top h1{font-size:22px;margin:0;line-height:1.1}.top .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.top h1{font-size:22px;margin:0;line-height:1.1;font-weight:500}.top h1 b{font-weight:700;color:var(--gd)}.top h1 .h1f{font-size:17px}@media(max-width:820px){.top h1 .h1f{display:none}}.top .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .top select{min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);padding:4px 10px;max-width:60vw}
 nav{display:flex;gap:4px;overflow-x:auto;margin-top:8px;scrollbar-width:none}
 nav a{flex:none;padding:10px 14px;text-decoration:none;color:var(--mute);border-bottom:3px solid transparent;font-weight:500;font-size:15px}
@@ -65,7 +65,7 @@ body.locked #rutin{display:none}
 </style>
 <header>
   <div class="wrap">
-    <div class="top"><h1>Pelan Penyelesaian Hutang</h1><div class="row"><span id="pdBadge"></span><button class="btn sm" id="ringBtn" title="Paparkan tiga tab harian sahaja">Mod ringkas</button><button class="btn sm" id="privBtn" aria-pressed="false" title="Sembunyikan semua angka di skrin">Sembunyi angka</button><button class="btn sm" id="undoBtn" disabled title="Buat asal (Ctrl+Z)">↶ Buat asal</button><label class="muted">Senario <select id="scSel" aria-label="Senario aktif"></select></label></div></div>
+    <div class="top"><h1><b>SPKP</b><span class="h1f"> · Sistem Pengurusan Kewangan Peribadi</span></h1><div class="row"><span id="pdBadge"></span><button class="btn sm" id="ringBtn" title="Paparkan tiga tab harian sahaja">Mod ringkas</button><button class="btn sm" id="privBtn" aria-pressed="false" title="Sembunyikan semua angka di skrin">Sembunyi angka</button><button class="btn sm" id="undoBtn" disabled title="Buat asal (Ctrl+Z)">↶ Buat asal</button><label class="muted">Senario <select id="scSel" aria-label="Senario aktif"></select></label></div></div>
     <nav id="nav">
       <a href="#ringkasan">Ringkasan</a><a href="#pelan">Pelan bulanan</a><a href="#rekod">Rekod bayaran</a><a href="#transaksi">Transaksi</a><a href="#analisis">Analisis</a><a href="#item">Item & peristiwa</a><a href="#dokumen">Dokumen</a><a href="#strategi">Strategi</a><a href="#senario">Senario</a><a href="#data">Data & keselamatan</a>
     </nav>
@@ -345,7 +345,7 @@ function buildXlsx(S,X){
   const wb=X.utils.book_new(),used=new Set();
   for(const s of S.scen){
     const C=calc(s),n=C.n,col=c=>X.utils.encode_col(c),L=col(n+1),F='#,##0.00',aoa=[];
-    aoa.push(['PLAN PENYELESAIAN HUTANG — '+s.name]);aoa.push([]);
+    aoa.push(['SPKP — PELAN KEWANGAN — '+s.name]);aoa.push([]);
     aoa.push(['BULAN','JUMLAH / SASARAN',...C.M.map(mkLbl),'BAKI / JUMLAH']);
     aoa.push(['GAJI','',...C.gaji]);
     const outRows=[],incRows=[],fx=[];
@@ -437,7 +437,7 @@ function bootLocal(){
 }
 function showLock(msg){
   document.body.classList.add('locked');
-  $('#app').innerHTML=`<div class="wrap"><form class="lock" id="lockForm"><svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="var(--g)" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><h2>Pelan Penyelesaian Hutang</h2><p class="muted">Data anda disulitkan. Masukkan PIN untuk membuka.</p>
+  $('#app').innerHTML=`<div class="wrap"><form class="lock" id="lockForm"><svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="var(--g)" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><h2>Sistem Pengurusan Kewangan Peribadi (SPKP)</h2><p class="muted">Data anda disulitkan. Masukkan PIN untuk membuka.</p>
    <input class="inp" id="pinIn" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8" aria-label="PIN" autofocus>
    <p class="neg" id="lockMsg" style="min-height:1.5em">${esc(msg||'')}</p><button class="btn pri" style="width:100%">Buka</button>
    <p class="muted" style="margin-top:28px">Lupa PIN? Data tidak boleh dibuka tanpa PIN. Pulihkan daripada sandaran selepas mula semula.</p>
@@ -494,19 +494,19 @@ async function viewResit(key){
 const PD={dir:null,name:'',t:null,bak:'',ok:null,at:null,pending:null};
 const fsOK=()=>'showDirectoryPicker' in window&&!inArtifact();
 const slug=t=>String(t||'').normalize('NFKD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-+|-+$/g,'').toLowerCase().slice(0,40)||'item';
-const README=`PELAN PENYELESAIAN HUTANG — FOLDER PENDRIVE
-==========================================
+const README=`SISTEM PENGURUSAN KEWANGAN PERIBADI (SPKP) — FOLDER PENDRIVE
+============================================================
 
 Cara guna
 ---------
-1. Buka "Buka Pelan Hutang.html" dengan Google Chrome atau Microsoft Edge.
-2. Kali pertama di sesebuah komputer, tekan "Pilih folder" dan pilih folder ini (PelanHutang).
+1. Buka "Buka SPKP.html" dengan Google Chrome atau Microsoft Edge.
+2. Kali pertama di sesebuah komputer, tekan "Pilih folder" dan pilih folder ini (SPKP).
 3. Pelayar akan minta kebenaran untuk menyimpan ke folder ini. Tekan "Benarkan" / "Edit files".
 4. Semua perubahan disimpan terus ke folder ini secara automatik.
 
 Struktur folder
 ---------------
-Buka Pelan Hutang.html   Aplikasi (jangan ubah nama folder lib)
+Buka SPKP.html           Aplikasi (jangan ubah nama folder lib)
 BACA SAYA.txt            Fail ini
 data/data.json           Data utama (disulitkan jika PIN aktif)
 data/sandaran/           Salinan harian automatik (30 terkini) dan sandaran manual
@@ -538,7 +538,7 @@ async function fdel(path){try{const parts=path.split('/'),fn=parts.pop(),d=await
 async function fexists(path){return!!(await fget(path))}
 async function fmove(from,to){const f=await fget(from);if(!f)return null;let dest=to,n=1;while(await fexists(dest)){dest=to.replace(/(\.[^./]+(\.enc)?)?$/,m=>`-${n}${m}`);n++}await fwrite(dest,f);await fdel(from);return dest}
 async function walk(dir,prefix=''){const out=[];for await(const[n,h]of dir.entries()){const pth=prefix+n;if(h.kind==='directory')out.push(...await walk(h,pth+'/'));else{const f=await h.getFile();out.push({p:pth,size:f.size})}}return out}
-async function pdRoot(h){try{await h.getDirectoryHandle('data');return h}catch(e){}try{return await h.getDirectoryHandle('PelanHutang')}catch(e){}return h}
+async function pdRoot(h){try{await h.getDirectoryHandle('data');return h}catch(e){}for(const n of['SPKP','PelanHutang']){try{return await h.getDirectoryHandle(n)}catch(e){}}return h}
 async function pdTree(){for(const d of['data/sandaran','resit','penyata','dokumen','cetakan','eksport','arkib'])await dget(d,true);if(!(await fexists('BACA SAYA.txt')))await fwrite('BACA SAYA.txt',README)}
 function pdBadge(){const b=$('#pdBadge');if(!b)return;b.innerHTML=(PD.m?`<span class="chip ${PD.mOk===false?'r':''}" title="Salinan cermin">Cermin ${PD.mOk===false?'gagal':'✓'}</span> `:PD.mPend?'<span class="chip w">Cermin perlu disambung</span> ':'')+(PD.dir?`<span class="chip ${PD.ok===false?'r':''}" title="Data disimpan dalam folder pendrive">Pendrive: ${esc(PD.name)} ${PD.ok===false?'· gagal simpan':PD.ok?'· disimpan':''}</span>`:'')}
 async function pdSave(){
@@ -564,11 +564,11 @@ async function pdRekey(from,to){for(const rec of[...S.penyata,...S.docs]){if(!re
 function showGate(kind,h,msg){
   locked=true;PD.pending=h||null;document.body.classList.add('locked');
   $('#app').innerHTML=`<div class="wrap"><div class="gate"><svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="var(--g)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10v6H7z"/><path d="M5 9h14v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M10 5v2M14 5v2"/></svg>
-   <h2>Pelan Penyelesaian Hutang</h2>
+   <h2>Sistem Pengurusan Kewangan Peribadi (SPKP)</h2>
    ${kind==='conn'?`<p class="muted">Data anda disimpan dalam folder pendrive <b>${esc(h.name)}</b>. Masukkan pendrive, kemudian tekan Sambung.</p>
      <div class="row"><button class="btn pri" data-pdconn>Sambung ke ${esc(h.name)}</button></div><div class="row" style="margin-top:10px"><button class="btn sm" data-pdpick>Pilih folder lain</button><button class="btn sm" data-pdskip>Guna data komputer ini</button></div>`
-   :`<p class="muted">Jika folder <b>PelanHutang</b> ini berada dalam pendrive, pilih folder itu supaya semua data, resit dan cetakan disimpan bersama dalam pendrive.</p>
-     <div class="row"><button class="btn pri" data-pdpick>Pilih folder PelanHutang</button></div><div class="row" style="margin-top:10px"><button class="btn sm" data-pdskip>Guna tanpa pendrive</button></div>`}
+   :`<p class="muted">Jika folder <b>SPKP</b> ini berada dalam pendrive, pilih folder itu supaya semua data, resit dan cetakan disimpan bersama dalam pendrive.</p>
+     <div class="row"><button class="btn pri" data-pdpick>Pilih folder SPKP</button></div><div class="row" style="margin-top:10px"><button class="btn sm" data-pdskip>Guna tanpa pendrive</button></div>`}
    <p class="neg" id="pdMsg" style="min-height:1.5em;margin-top:14px">${esc(msg||'')}</p></div></div>`;
 }
 async function pdOpen(dir){
@@ -612,7 +612,7 @@ async function pdTidy(acts){
 }
 const kb=b=>b>1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
 function pdSection(){
-  if(inArtifact())return`<h2 class="sect">Mod Pendrive</h2><p class="muted">Mod ini berfungsi bila sistem dibuka daripada pakej folder <b>PelanHutang</b> dalam pendrive, menggunakan Chrome atau Edge di komputer. Di sini, data disimpan dalam pelayar sahaja.</p>`;
+  if(inArtifact())return`<h2 class="sect">Mod Pendrive</h2><p class="muted">Mod ini berfungsi bila sistem dibuka daripada pakej folder <b>SPKP</b> dalam pendrive, menggunakan Chrome atau Edge di komputer. Di sini, data disimpan dalam pelayar sahaja.</p>`;
   if(!fsOK())return`<h2 class="sect">Mod Pendrive</h2><p class="muted">Pelayar ini tidak menyokong simpanan terus ke folder. Gunakan Google Chrome atau Microsoft Edge di komputer.</p>`;
   const T=UI.tidy;
   if(!PD.dir)return`<h2 class="sect">Mod Pendrive</h2><p class="muted">Simpan data, resit, cetakan dan eksport terus dalam folder pendrive. Bila aktif, data tidak lagi disimpan dalam komputer ini.</p>
@@ -620,7 +620,7 @@ function pdSection(){
    <button class="btn pri" data-pdon>Aktifkan Mod Pendrive</button>`;
   return`<h2 class="sect">Mod Pendrive</h2><p class="muted">Aktif · folder <b>${esc(PD.name)}</b>${PD.at?` · disimpan ${PD.at.toLocaleTimeString('ms-MY',{hour:'2-digit',minute:'2-digit'})}`:''}. Cetakan disimpan dalam <b>cetakan/</b>, Excel dan .ics dalam <b>eksport/</b>, resit dalam <b>resit/</b>.</p>
   <div class="tree">${esc(PD.name)}/
-├─ Buka Pelan Hutang.html
+├─ Buka SPKP.html
 ├─ BACA SAYA.txt
 ├─ data/        data.json · sandaran/ (harian, 30 terkini)
 ├─ resit/       TAHUN/BULAN/bulan_item_rujukan.jpg
@@ -791,7 +791,7 @@ const PCSS=`.doc{font:12.5px/1.45 Inter,"Segoe UI",Arial,sans-serif;color:#14171
 .doc .line{font-size:11.5px;color:#33393f;margin:-6px 0 10px}.doc .decl{font-size:11px;margin-top:16px;color:#33393f}
 .doc .sm{font-size:10.5px}.doc table.tight{font-size:10.5px}.doc table.tight th,.doc table.tight td{padding:4px 4px}.doc table.tight th{font-size:9px;white-space:nowrap}.doc .chart{border:1px solid #e3e7ea;border-radius:4px;padding:8px 8px 2px;margin:4px 0 10px}`;
 const RMp=n=>(+n||0).toLocaleString('ms-MY',{minimumFractionDigits:2,maximumFractionDigits:2});
-const docHead=(title,per,meta)=>`<div class="hd"><div><div class="brand">PELAN PENYELESAIAN HUTANG</div><h1>${title}</h1><div class="per">${per}</div></div><div class="meta">${meta.map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('')}</div></div>`;
+const docHead=(title,per,meta)=>`<div class="hd"><div><div class="brand">SISTEM PENGURUSAN KEWANGAN PERIBADI (SPKP)</div><h1>${title}</h1><div class="per">${per}</div></div><div class="meta">${meta.map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('')}</div></div>`;
 const docFoot=(ref,pg)=>`<div class="ft"><span>${ref} · Rekod kewangan peribadi · Sulit</span><span>${pg}</span></div>`;
 const blnTahun=mk=>{const[y,m]=mk.split('-');return BULANP[+m-1]+' '+y};
 function reportInner(s,C,i){
@@ -989,7 +989,7 @@ function openDoc(kind){
 }
 function docFile(D){return`<!DOCTYPE html><html lang="ms"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(D.title)}</title><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet"><style>body{margin:24px auto;padding:0 12px;background:#fff}@page{size:A4${D.wide?' landscape':''};margin:12mm}@media print{body{margin:0;padding:0}.doc{margin:0}}${PCSS}</style></head><body>${D.html}</body></html>`}
 function buildICS(s,C,i,n){
-  const out=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Pelan Penyelesaian Hutang//MS','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:Bayaran bulanan'];let cnt=0;
+  const out=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//SPKP Sistem Pengurusan Kewangan Peribadi//MS','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:Bayaran bulanan'];let cnt=0;
   const st=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,''),ex=t=>String(t).replace(/\\/g,'\\\\').replace(/([,;])/g,'\\$1').replace(/\n/g,'\\n');
   for(let k=i;k<Math.min(C.n,i+n);k++){const mk=C.M[k];for(const it of s.items){if(it.cat==='pendapatan')continue;const p=C.rows[it.id].plan[k],dd=dueDate(it,mk);if(!dd||!p||isPaid(it.act[mk])||dd<todayD())continue;
     const nx=new Date(dd+'T00:00:00Z');nx.setUTCDate(nx.getUTCDate()+1);
@@ -1761,10 +1761,10 @@ document.addEventListener('click',async e=>{
   if(d.gsadd){const x=S.scen.find(z=>z.id===d.gsadd),mk=$('#gsm-'+d.gsadd).value,a=val($('#gsa-'+d.gsadd).value);if(!/^\d{4}-\d{2}$/.test(mk)||a===null)return toast('Isi bulan dan gaji baharu.');
     x.gajiStep=(x.gajiStep||[]).filter(g=>g.mk!==mk);x.gajiStep.push({id:uid(),mk,amt:a});return commit(true)}
   if(d.gsdel){const[sid,gid]=d.gsdel.split('|'),x=S.scen.find(z=>z.id===sid);x.gajiStep=x.gajiStep.filter(g=>g.id!==gid);return commit(true)}
-  if(d.dl!==undefined){S.set.lastBak=Date.now();save();const txt=JSON.stringify(S,null,1);$('#jtxt').value=txt;return saveFile('pelan-hutang-sandaran-'+todayD()+'.json',txt,'application/json')}
+  if(d.dl!==undefined){S.set.lastBak=Date.now();save();const txt=JSON.stringify(S,null,1);$('#jtxt').value=txt;return saveFile('spkp-sandaran-'+todayD()+'.json',txt,'application/json')}
   if(d.copy!==undefined){S.set.lastBak=Date.now();save();const txt=JSON.stringify(S);$('#jtxt').value=txt;try{await navigator.clipboard.writeText(txt);toast('JSON sandaran disalin.')}catch(x){$('#jtxt').select();toast('Salin teks dalam kotak di bawah.')}return}
   if(d.restore!==undefined)return restore($('#jtxt').value);
-  if(d.xexp!==undefined){try{await loadXLSX();const buf=XLSX.write(buildXlsx(S,XLSX),{type:'array',bookType:'xlsx'});return saveFile('pelan-hutang-'+todayD()+'.xlsx',new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))}catch(x){return toast(x.message||'Eksport gagal.')}}
+  if(d.xexp!==undefined){try{await loadXLSX();const buf=XLSX.write(buildXlsx(S,XLSX),{type:'array',bookType:'xlsx'});return saveFile('spkp-'+todayD()+'.xlsx',new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))}catch(x){return toast(x.message||'Eksport gagal.')}}
   if(d.lock!==undefined)return doLock(false);
   if(d.pinoff!==undefined){if(arm('pinoff')){await resitRekey(CK,null);if(PD.dir)await pdRekey(CK,null);CK=null;SALT=null;try{localStorage.removeItem(KEYE)}catch(x){}save();render();toast('PIN dibuang. Data kini tidak disulitkan.')}return}
   if(d.install!==undefined&&INST){INST.prompt();INST=null;return}
