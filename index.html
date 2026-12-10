@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#00a862">
 <title>SPKP · Sistem Pengurusan Kewangan Peribadi</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%22112%22%20fill%3D%22%2300a862%22/%3E%3Cg%20transform%3D%22translate%28256%20262%29%20scale%28.9%29%20translate%28-256%20-262%29%22%3E%0A%3Crect%20x%3D%22150%22%20y%3D%22196%22%20width%3D%2244%22%20height%3D%2270%22%20rx%3D%228%22%20fill%3D%22%23b9f0d3%22/%3E%0A%3Crect%20x%3D%22212%22%20y%3D%22160%22%20width%3D%2244%22%20height%3D%22106%22%20rx%3D%228%22%20fill%3D%22%23dcf8ea%22/%3E%0A%3Crect%20x%3D%22274%22%20y%3D%22118%22%20width%3D%2244%22%20height%3D%22148%22%20rx%3D%228%22%20fill%3D%22%23ffffff%22/%3E%0A%3Crect%20x%3D%22112%22%20y%3D%22232%22%20width%3D%22288%22%20height%3D%22172%22%20rx%3D%2234%22%20fill%3D%22%23ffffff%22/%3E%0A%3Crect%20x%3D%22286%22%20y%3D%22290%22%20width%3D%22132%22%20height%3D%2272%22%20rx%3D%2222%22%20fill%3D%22%230b0b10%22/%3E%0A%3Ccircle%20cx%3D%22322%22%20cy%3D%22326%22%20r%3D%2213%22%20fill%3D%22%2300e083%22/%3E%0A%3C/g%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/png;base64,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">
 <meta name="claude:search" content="SPKP, Sistem Pengurusan Kewangan Peribadi: aplikasi Bahasa Melayu untuk merancang penyelesaian hutang, merekod bayaran dan transaksi bulanan, menyimpan penyata bank dan dokumen, serta mencetak laporan kewangan. Pengguna mengimport Excel atau penyata bank, menanda bayaran, menjalankan rutin hujung bulan dan melihat analisis trend. Rupa bersih seperti halaman grafik akhbar dengan jalur hijau. Juga dikenali sebagai debt payoff planner, budget tracker, pengurus kewangan.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
@@ -32,7 +34,7 @@ button,input,select{font:inherit;color:inherit}input,select{font-size:16px}a{col
 <style>
 header{border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:20}
 .top{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding-top:14px}
-.top h1{font-size:22px;margin:0;line-height:1.1;font-weight:500}.top h1 b{font-weight:700;color:var(--gd)}.top h1 .h1f{font-size:17px}@media(max-width:820px){.top h1 .h1f{display:none}}.top .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.top h1{font-size:22px;margin:0;line-height:1.1;font-weight:500;display:flex;align-items:center;gap:10px}.top h1 .logo{flex:none;border-radius:8px}.top h1 b{font-weight:700;color:var(--gd)}.top h1 .h1f{font-size:17px}@media(max-width:820px){.top h1 .h1f{display:none}}.top .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .top select{min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);padding:4px 10px;max-width:60vw}
 nav{display:flex;gap:4px;overflow-x:auto;margin-top:8px;scrollbar-width:none}
 nav a{flex:none;padding:10px 14px;text-decoration:none;color:var(--mute);border-bottom:3px solid transparent;font-weight:500;font-size:15px}
@@ -65,7 +67,7 @@ body.locked #rutin{display:none}
 </style>
 <header>
   <div class="wrap">
-    <div class="top"><h1><b>SPKP</b><span class="h1f"> · Sistem Pengurusan Kewangan Peribadi</span></h1><div class="row"><span id="pdBadge"></span><button class="btn sm" id="ringBtn" title="Paparkan tiga tab harian sahaja">Mod ringkas</button><button class="btn sm" id="privBtn" aria-pressed="false" title="Sembunyikan semua angka di skrin">Sembunyi angka</button><button class="btn sm" id="undoBtn" disabled title="Buat asal (Ctrl+Z)">↶ Buat asal</button><label class="muted">Senario <select id="scSel" aria-label="Senario aktif"></select></label></div></div>
+    <div class="top"><h1><svg class="logo" width="34" height="34" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#00a862"/><g transform="translate(256 262) scale(.9) translate(-256 -262)"><rect x="150" y="196" width="44" height="70" rx="8" fill="#b9f0d3"/><rect x="212" y="160" width="44" height="106" rx="8" fill="#dcf8ea"/><rect x="274" y="118" width="44" height="148" rx="8" fill="#ffffff"/><rect x="112" y="232" width="288" height="172" rx="34" fill="#ffffff"/><rect x="286" y="290" width="132" height="72" rx="22" fill="#0b0b10"/><circle cx="322" cy="326" r="13" fill="#00e083"/></g></svg><span><b>SPKP</b><span class="h1f"> · Sistem Pengurusan Kewangan Peribadi</span></span></h1><div class="row"><span id="pdBadge"></span><button class="btn sm" id="ringBtn" title="Paparkan tiga tab harian sahaja">Mod ringkas</button><button class="btn sm" id="privBtn" aria-pressed="false" title="Sembunyikan semua angka di skrin">Sembunyi angka</button><button class="btn sm" id="undoBtn" disabled title="Buat asal (Ctrl+Z)">↶ Buat asal</button><label class="muted">Senario <select id="scSel" aria-label="Senario aktif"></select></label></div></div>
     <nav id="nav">
       <a href="#ringkasan">Ringkasan</a><a href="#pelan">Pelan bulanan</a><a href="#rekod">Rekod bayaran</a><a href="#transaksi">Transaksi</a><a href="#analisis">Analisis</a><a href="#item">Item & peristiwa</a><a href="#dokumen">Dokumen</a><a href="#strategi">Strategi</a><a href="#senario">Senario</a><a href="#data">Data & keselamatan</a>
     </nav>
@@ -507,6 +509,7 @@ Cara guna
 Struktur folder
 ---------------
 Buka SPKP.html           Aplikasi (jangan ubah nama folder lib)
+Buat ikon desktop.cmd    Buat ikon SPKP di desktop Windows (klik dua kali)
 BACA SAYA.txt            Fail ini
 data/data.json           Data utama (disulitkan jika PIN aktif)
 data/sandaran/           Salinan harian automatik (30 terkini) dan sandaran manual
@@ -517,6 +520,17 @@ cetakan/TAHUN/           Laporan dan jadual yang dicetak dari aplikasi
 eksport/                 Fail Excel (.xlsx) dan peringatan kalendar (.ics)
 arkib/                   Fail lama yang dialihkan oleh fungsi "Kemas fail"
 lib/                     Pustaka Excel dan pembaca PDF untuk kegunaan tanpa internet
+
+Ikon di laptop
+--------------
+Windows: klik dua kali "Buat ikon desktop.cmd". Ikon SPKP akan muncul di desktop
+  dan folder SPKP ini juga akan memaparkan ikon SPKP. Jika huruf pemacu pendrive
+  berubah (contoh E: menjadi F:), jalankan fail itu sekali lagi.
+  Jika Windows memaparkan amaran "Windows protected your PC", tekan
+  "More info" kemudian "Run anyway".
+Mac: buka lib/spkp-ikon.png dalam Preview, tekan Cmd+A dan Cmd+C. Klik kanan
+  "Buka SPKP.html" > Get Info, klik ikon kecil di bahagian atas, tekan Cmd+V.
+  Kemudian seret fail itu ke Dock sambil tekan Cmd+Option untuk buat pintasan.
 
 Keselamatan
 -----------
@@ -563,7 +577,7 @@ async function pdRekey(from,to){for(const rec of[...S.penyata,...S.docs]){if(!re
   for(const[it,mk,a]of jobs){try{const b=await pdResitRead(a.resit,from);if(!b)continue;const np=a.resit.replace(/\.jpg(\.enc)?$/,'.jpg'+(to?'.enc':''));await pdResitWrite(np,b,to);if(np!==a.resit)await fdel(a.resit);a.resit=np}catch(e){}}}
 function showGate(kind,h,msg){
   locked=true;PD.pending=h||null;document.body.classList.add('locked');
-  $('#app').innerHTML=`<div class="wrap"><div class="gate"><svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="var(--g)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10v6H7z"/><path d="M5 9h14v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M10 5v2M14 5v2"/></svg>
+  $('#app').innerHTML=`<div class="wrap"><div class="gate">${LOGO(64)}
    <h2>Sistem Pengurusan Kewangan Peribadi (SPKP)</h2>
    ${kind==='conn'?`<p class="muted">Data anda disimpan dalam folder pendrive <b>${esc(h.name)}</b>. Masukkan pendrive, kemudian tekan Sambung.</p>
      <div class="row"><button class="btn pri" data-pdconn>Sambung ke ${esc(h.name)}</button></div><div class="row" style="margin-top:10px"><button class="btn sm" data-pdpick>Pilih folder lain</button><button class="btn sm" data-pdskip>Guna data komputer ini</button></div>`
@@ -598,7 +612,7 @@ async function pdScan(){
   all.filter(f=>/^data\/sandaran\/data-\d{4}-\d{2}-\d{2}\.json$/.test(f.p)).sort((a,b)=>a.p<b.p?1:-1).slice(30).forEach(f=>acts.push({t:'move',from:f.p,to:'arkib/sandaran/'+f.p.split('/').pop(),why:'Sandaran harian melebihi 30'}));
   all.filter(f=>/^cetakan\/\d{4}\//.test(f.p)&&+f.p.split('/')[1]<cy-1).forEach(f=>acts.push({t:'move',from:f.p,to:'arkib/'+f.p,why:'Cetakan lebih daripada 2 tahun'}));
   all.filter(f=>!f.p.includes('/')).forEach(f=>{const n=f.p,ext=n.split('.').pop().toLowerCase();
-    if(/^BACA SAYA\.txt$/i.test(n))return;if(ext==='html'&&!/^(laporan|jadual|ringkasan|penyata|prestasi)-/i.test(n))return;
+    if(/^(BACA SAYA\.txt|desktop\.ini|autorun\.inf|\.DS_Store|Buat ikon desktop\.cmd)$/i.test(n))return;if(ext==='html'&&!/^(laporan|jadual|ringkasan|penyata|prestasi)-/i.test(n))return;
     const to=ext==='json'?'data/sandaran/'+n:ext==='html'?`cetakan/${(n.match(/(20\d\d)/)||[0,cy])[1]}/`+n:['xlsx','xls','ics','csv','pdf'].includes(ext)?'eksport/'+n:['jpg','jpeg','png','webp','heic'].includes(ext)?'arkib/gambar/'+n:'arkib/lain-lain/'+n;
     acts.push({t:'move',from:n,to,why:'Fail di luar folder yang betul'})});
   all.filter(f=>/^cetakan\/[^/]+$/.test(f.p)).forEach(f=>acts.push({t:'move',from:f.p,to:`cetakan/${(f.p.match(/(20\d\d)/)||[0,cy])[1]}/`+f.p.split('/')[1],why:'Cetakan tidak dalam folder tahun'}));
@@ -762,7 +776,7 @@ function drawCharts(){
 const PCSS=`.doc{font:12.5px/1.45 Inter,"Segoe UI",Arial,sans-serif;color:#14171a;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-variant-numeric:tabular-nums;max-width:186mm;margin:0 auto 28px;padding:0}
 .doc+.doc{page-break-before:always;break-before:page;margin-top:28px}
 .doc .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding-bottom:10px;border-bottom:3px solid #00a862}
-.doc .brand{font-size:10.5px;letter-spacing:.06em;color:#00a862;font-weight:700;margin-bottom:4px}
+.doc .brand .blogo{vertical-align:-3px;margin-right:6px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.doc .brand{font-size:10.5px;letter-spacing:.06em;color:#00a862;font-weight:700;margin-bottom:4px}
 .doc h1{font:700 20px/1.15 Inter,Arial,sans-serif;margin:0;letter-spacing:.01em;color:#0b0b10}
 .doc .per{font-size:14px;margin-top:3px;color:#33393f}
 .doc .meta{border:1px solid #d5dade;border-radius:4px;font-size:11px;min-width:56mm}
@@ -791,7 +805,8 @@ const PCSS=`.doc{font:12.5px/1.45 Inter,"Segoe UI",Arial,sans-serif;color:#14171
 .doc .line{font-size:11.5px;color:#33393f;margin:-6px 0 10px}.doc .decl{font-size:11px;margin-top:16px;color:#33393f}
 .doc .sm{font-size:10.5px}.doc table.tight{font-size:10.5px}.doc table.tight th,.doc table.tight td{padding:4px 4px}.doc table.tight th{font-size:9px;white-space:nowrap}.doc .chart{border:1px solid #e3e7ea;border-radius:4px;padding:8px 8px 2px;margin:4px 0 10px}`;
 const RMp=n=>(+n||0).toLocaleString('ms-MY',{minimumFractionDigits:2,maximumFractionDigits:2});
-const docHead=(title,per,meta)=>`<div class="hd"><div><div class="brand">SISTEM PENGURUSAN KEWANGAN PERIBADI (SPKP)</div><h1>${title}</h1><div class="per">${per}</div></div><div class="meta">${meta.map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('')}</div></div>`;
+const LOGO=(sz,cls)=>`<svg class="${cls||'logo'}" width="${sz}" height="${sz}" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#00a862"/><g transform="translate(256 262) scale(.9) translate(-256 -262)"><rect x="150" y="196" width="44" height="70" rx="8" fill="#b9f0d3"/><rect x="212" y="160" width="44" height="106" rx="8" fill="#dcf8ea"/><rect x="274" y="118" width="44" height="148" rx="8" fill="#ffffff"/><rect x="112" y="232" width="288" height="172" rx="34" fill="#ffffff"/><rect x="286" y="290" width="132" height="72" rx="22" fill="#0b0b10"/><circle cx="322" cy="326" r="13" fill="#00e083"/></g></svg>`;
+const docHead=(title,per,meta)=>`<div class="hd"><div><div class="brand">${LOGO(16,'blogo')}SISTEM PENGURUSAN KEWANGAN PERIBADI (SPKP)</div><h1>${title}</h1><div class="per">${per}</div></div><div class="meta">${meta.map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('')}</div></div>`;
 const docFoot=(ref,pg)=>`<div class="ft"><span>${ref} · Rekod kewangan peribadi · Sulit</span><span>${pg}</span></div>`;
 const blnTahun=mk=>{const[y,m]=mk.split('-');return BULANP[+m-1]+' '+y};
 function reportInner(s,C,i){
