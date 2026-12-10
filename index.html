@@ -458,14 +458,18 @@ const ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const cryptoOK=!!(window.crypto&&crypto.subtle);
 async function deriveKey(pin,salt,it,ext){const k=await crypto.subtle.importKey('raw',te.encode(pin),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:it||200000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},ext!==false,['encrypt','decrypt'])}
 async function encEnvelope(){const iv=crypto.getRandomValues(new Uint8Array(12)),ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},CK,te.encode(JSON.stringify(S)));return envWrap({iv:b64(iv),ct:b64(ct)})}
-async function encWrite(){if(PD.dir)return pdSave();localStorage.setItem(KEYE,await encEnvelope())}
+async function encWrite(){if(PD.dir)return pdSave();await lsPut(KEYE,await encEnvelope())}
+const LSBIG=1500000;
+async function lsPut(k,txt){UI.dataSize=txt.length;if(txt.length<LSBIG){try{localStorage.setItem(k,txt);IDB.kdel('ls-'+k).catch(()=>{});return true}catch(e){}}await IDB.kput('ls-'+k,txt);localStorage.setItem(k,'@idb');return true}
+async function lsGet(k){let v=null;try{v=localStorage.getItem(k)}catch(e){}if(v==='@idb'){try{v=await IDB.kget('ls-'+k)}catch(e){v=null}}return v}
+function lsDel(k){try{localStorage.removeItem(k)}catch(e){}IDB.kdel('ls-'+k).catch(()=>{})}
 let LOCKENV=null;
 function save(){
   if(UI.latihan)return;
   try{flashSaved()}catch(e){}
   if(PD.dir){clearTimeout(PD.t);PD.t=setTimeout(pdSave,250);return}
   setTimeout(localSnap,50);if(PD.m){clearTimeout(PD.mt);PD.mt=setTimeout(async()=>{try{mirrorWrite('data/data.json',CK?await encEnvelope():JSON.stringify(S))}catch(e){}},400)}
-  try{if(CK){encQ=encQ.then(encWrite).catch(()=>{storeOK=false})}else localStorage.setItem(KEY,JSON.stringify(S));storeOK=true}catch(e){storeOK=false}
+  if(CK)encQ=encQ.then(encWrite).then(()=>{storeOK=true},()=>{storeOK=false});else encQ=encQ.then(()=>lsPut(KEY,JSON.stringify(S))).then(()=>{storeOK=true},()=>{storeOK=false});
 }
 function snap(){lastSnap=JSON.stringify(S);hist=[];updUndo()}
 function updUndo(){const b=$('#undoBtn');if(b)b.disabled=!hist.length}
@@ -481,10 +485,10 @@ async function boot(){
     if(location.protocol==='file:'&&!nopd&&!has)return showGate('welcome');}
   bootLocal();
 }
-function bootLocal(){
+async function bootLocal(){
   let raw=null,enc=null;
-  try{raw=localStorage.getItem(KEY);enc=localStorage.getItem(KEYE)}catch(e){storeOK=false}
-  if(enc&&cryptoOK){locked=true;let ok=false;try{const o=JSON.parse(enc);ok=!!(o&&o.ct&&o.iv)}catch(e){}return ok?showLock():integrityGate('parse')}
+  try{raw=await lsGet(KEY);enc=await lsGet(KEYE)}catch(e){storeOK=false}
+  if(enc&&cryptoOK){locked=true;LOCKENV=enc;let ok=false;try{const o=JSON.parse(enc);ok=!!(o&&o.ct&&o.iv)}catch(e){}return ok?showLock():integrityGate('parse')}
   try{S=raw?JSON.parse(raw):null}catch(e){S=null;return integrityGate('parse')}
   if(raw&&(!S||!Array.isArray(S.scen))){S=null;return integrityGate('parse')}
   if(!S||!Array.isArray(S.scen)||!S.scen.length)S=sample();
@@ -497,6 +501,7 @@ const inArtifact=()=>!!(window.claude&&typeof window.claude.use==='function');
 function getDL(){if(!DLp)DLp=inArtifact()?window.claude.use('downloads').catch(()=>null):Promise.resolve(null);return DLp}
 async function saveFile(name,data,mime,direct){
   const isEnv=typeof data==='string'&&isEnvTxt(data),ex0=name.split('.').pop().toLowerCase();
+  if(typeof data==='string'&&/^(csv|ics)$/.test(ex0))data=maskTxt(data);
   if(!direct&&!isEnv&&/^(xlsx|xls|csv|ics|json)$/.test(ex0)&&!(PD.dir&&S.set.encOut&&!inArtifact())&&!await expGuard(name))return false;
   if(PD.dir&&!inArtifact()&&!direct){const ext=name.split('.').pop().toLowerCase(),yr=(name.match(/(20\d\d)/)||[0,todayD().slice(0,4)])[1];
     const path=(ext==='html'?`cetakan/${yr}`:ext==='json'?'data/sandaran':'eksport')+'/'+name,blob=data instanceof Blob?data:new Blob([data],{type:mime||'application/octet-stream'});
@@ -567,6 +572,9 @@ perkhidmatan/            Surat lantikan, pengesahan, kenaikan pangkat, penyata K
 eksport/                 Fail Excel (.xlsx) dan peringatan kalendar (.ics)
 arkib/                   Fail lama yang dialihkan oleh fungsi "Kemas fail"
 arkib/data/              Transaksi tahun lama yang diarkibkan (boleh dipulihkan)
+arkib/versi/             Salinan 5 versi SPKP terakhir (untuk kembali ke versi lama)
+arkib/tahunan/TAHUN/     Pakej arkib tahunan: laporan (HTML) dan Excel
+fail/                    Fail bersulit bernama rawak (jika pilihan Nama fail neutral aktif)
 lib/                     Pustaka Excel dan pembaca PDF untuk kegunaan tanpa internet
 
 Ikon di laptop
@@ -598,11 +606,11 @@ Keselamatan
 `;
 async function dget(path,create){let d=PD.dir;for(const p of path.split('/').filter(Boolean))d=await d.getDirectoryHandle(p,{create:!!create});return d}
 async function fwriteRoot(root,path,data){const parts=path.split('/'),fn=parts.pop();let d=root;for(const q of parts.filter(Boolean))d=await d.getDirectoryHandle(q,{create:true});const w=await(await d.getFileHandle(fn,{create:true})).createWritable();await w.write(data);await w.close()}
-async function fwrite(path,data){await fwriteRoot(PD.dir,path,data);if(PD.m&&MIR.test(path))mirrorWrite(path,data)}
-function mirrorWrite(path,data){return fwriteRoot(PD.m,path,data).then(()=>{PD.mOk=true;PD.mAt=new Date();pdBadge()}).catch(()=>{PD.mOk=false;pdBadge()})}
-async function fget(path){try{const parts=path.split('/'),fn=parts.pop(),d=await dget(parts.join('/'),false);return await(await d.getFileHandle(fn)).getFile()}catch(e){return null}}
+async function fwrite(path,data){const q=nmPhys(path,true);await fwriteRoot(PD.dir,q,data);if(PD.m&&MIR.test(q))mirrorWrite(q,data)}
+function mirrorWrite(path,data){return fwriteRoot(PD.m,path,data).then(()=>{PD.mOk=true;PD.mAt=new Date();if(S&&S.set)S.set.mirAt=todayD();pdBadge()}).catch(()=>{PD.mOk=false;pdBadge()})}
+async function fget(path){path=nmPhys(path);try{const parts=path.split('/'),fn=parts.pop(),d=await dget(parts.join('/'),false);return await(await d.getFileHandle(fn)).getFile()}catch(e){return null}}
 async function fread(path){const f=await fget(path);return f?await f.text():null}
-async function fdel(path){try{const parts=path.split('/'),fn=parts.pop(),d=await dget(parts.join('/'),false);await d.removeEntry(fn)}catch(e){}
+async function fdel(path){const lp=path;path=nmPhys(path);if(S&&S.nmap&&S.nmap[lp])delete S.nmap[lp];try{const parts=path.split('/'),fn=parts.pop(),d=await dget(parts.join('/'),false);await d.removeEntry(fn)}catch(e){}
   if(PD.m&&MIR.test(path)){try{let d=PD.m;const parts=path.split('/'),fn=parts.pop();for(const q of parts)d=await d.getDirectoryHandle(q);await d.removeEntry(fn)}catch(e){}}}
 async function fexists(path){return!!(await fget(path))}
 async function fmove(from,to){const f=await fget(from);if(!f)return null;let dest=to,n=1;while(await fexists(dest)){dest=to.replace(/(\.[^./]+(\.enc)?)?$/,m=>`-${n}${m}`);n++}await fwrite(dest,f);await fdel(from);return dest}
@@ -612,14 +620,15 @@ async function pdTree(){for(const d of['data/sandaran','resit','penyata','dokume
 function pdBadge(){const b=$('#pdBadge');if(!b)return;b.innerHTML=browserChip()+(PD.m?`<span class="chip ${PD.mOk===false?'r':''}" title="Salinan cermin">Cermin ${PD.mOk===false?'gagal':'✓'}</span> `:PD.mPend?'<span class="chip w">Cermin perlu disambung</span> ':'')+(PD.dir?`<span class="chip ${PD.ok===false?'r':''}" title="Data disimpan dalam folder pendrive">Pendrive: ${esc(PD.name)} ${PD.ok===false?'· gagal simpan':PD.ok?'· disimpan':''}</span>`:'')}
 async function pdSave(){
   if(!PD.dir||!S)return;
-  try{const txt=CK?await encEnvelope():JSON.stringify(S),d=todayD();
+  try{const txt=CK?await encEnvelope():JSON.stringify(S),d=todayD();UI.dataSize=txt.length;
     if(PD.bak!==d){const old=await fread('data/data.json');if(old)await fwrite(`data/sandaran/data-${d}.json`,old);PD.bak=d;
       const bs=(await walk(await dget('data/sandaran',true),'')).map(x=>x.p).filter(n=>/^data-\d{4}-\d{2}-\d{2}\.json$/.test(n)).sort().reverse();for(const n of bs.slice(30))await fdel('data/sandaran/'+n)}
-    await fwrite('data/data.json',txt);try{await fwrite('data/semak.json',JSON.stringify({h:await sha(txt),n:txt.length,at:new Date().toISOString()}))}catch(e){}PD.ok=true;PD.at=new Date();storeOK=true}
-  catch(e){PD.ok=false;toast('Gagal simpan ke pendrive. Pastikan pendrive masih disambung.')}
+    await fwrite('data/data.json',txt);try{await fwrite('data/semak.json',JSON.stringify({h:await sha(txt),n:txt.length,at:new Date().toISOString()}))}catch(e){}PD.ok=true;PD.at=new Date();storeOK=true;if(!S.set.pdSince)S.set.pdSince=todayD();
+    if(!PD.vchk){PD.vchk=1;const back=await fread('data/data.json');if(back!==txt){PD.vbad=1;slog('Semakan baca semula gagal: data dalam pendrive berbeza daripada yang ditulis',true);toastX('Amaran: data yang dibaca semula dari pendrive tidak sama. Pendrive mungkin rosak. Selaraskan salinan cermin.',{long:true})}}}
+  catch(e){PD.ok=false;PD.fails=(PD.fails||0)+1;if(S)slog('Simpanan ke pendrive gagal',true);toast(PD.fails>=3?'Simpanan ke pendrive gagal '+PD.fails+' kali. Pendrive mungkin rosak; selaraskan salinan cermin.':'Gagal simpan ke pendrive. Pastikan pendrive masih disambung.')}
   pdBadge();
 }
-function pdForgetLocal(){try{localStorage.removeItem(KEY);localStorage.removeItem(KEYE)}catch(e){}}
+function pdForgetLocal(){lsDel(KEY);lsDel(KEYE)}
 function resitPath(it,mk,a,enc){const[y,m]=mk.split('-');return`resit/${y}/${m}/${mk}_${slug(it.name)}${a&&a.ref?'_'+slug(a.ref):''}.jpg${enc?'.enc':''}`}
 async function pdResitWrite(path,blob,key){if(key){const iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,await blob.arrayBuffer())),buf=new Uint8Array(12+ct.length);buf.set(iv);buf.set(ct,12);await fwrite(path,buf)}else await fwrite(path,blob)}
 async function pdResitRead(path,key){const f=await fget(path);if(!f)return null;if(!path.endsWith('.enc'))return f;if(!key)throw new Error('PIN diperlukan');const b=new Uint8Array(await f.arrayBuffer());return new Blob([await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},key,b.slice(12))],{type:'image/jpeg'})}
@@ -646,7 +655,7 @@ async function pdOpen(dir){
   if(txt){const ic=await pdCheck(txt);if(ic!=='ok'&&!PD.igSkip){return integrityGate(ic)}PD.igSkip=false;let o=null;try{o=JSON.parse(txt)}catch(e){}
     if(o&&o.ct&&o.salt){LOCKENV=txt;locked=true;pdBadge();return showLock()}
     if(o&&Array.isArray(o.scen)){S=migrate(o);fpCheckS();snap();route();pdBadge();mirrorInit();return}}
-  let raw=null;try{raw=localStorage.getItem(KEY)}catch(e){}
+  let raw=null;try{raw=await lsGet(KEY)}catch(e){}
   S=migrate(raw?JSON.parse(raw):sample());snap();await pdMigrateResit();await pdSave();pdForgetLocal();route();mirrorInit();toast('Folder pendrive disediakan: '+PD.name);
 }
 async function pdActivate(){
@@ -657,7 +666,7 @@ async function pdActivate(){
   try{await IDB.kput('pd',dir)}catch(e){}await pdMigrateResit();await pdSave();pdForgetLocal();commit();pdBadge();toast('Mod Pendrive aktif. Data kini disimpan dalam '+PD.name);
 }
 async function pdScan(){
-  const all=await walk(PD.dir),refd=new Map(),acts=[],cy=+todayD().slice(0,4);
+  const all=nmLogical(await walk(PD.dir)),refd=new Map(),acts=[],cy=+todayD().slice(0,4);
   eachResit((sc,it,mk,a)=>{if(typeof a.resit==='string')refd.set(a.resit,{it,mk,a})});
   const refF=new Set(allRecs().map(r=>r.path).filter(Boolean));
   for(const[pth,{it,mk,a}]of refd){const exp=resitPath(it,mk,a,pth.endsWith('.enc'));if(!all.some(f=>f.p===pth))acts.push({t:'missing',from:pth,why:'Resit tiada dalam folder'});else if(pth!==exp)acts.push({t:'rename',from:pth,to:exp,ref:a,why:'Nama atau lokasi resit tidak ikut format'})}
@@ -1036,7 +1045,9 @@ function prestasiPrint(s,C,y){
   <div class="sig"><div><div class="sp"></div>Disediakan oleh</div><div><div class="sp"></div>Tarikh</div></div>
   ${docFoot(ref,'')}</div>`;
 }
-function docBuild(kind){
+function docBuild(kind){return maskDoc(docBuild0(kind))}
+function docBuild0(kind){
+  if(kind==='kecemasan')return kecDoc();
   if(['cukai','audit','waris','semakan','gaji'].includes(kind))return xDoc(kind);
   const s=sc(),C=calc(s),i=clampIdx(C),years=[...new Set(C.M.map(m=>m.slice(0,4)))],y=years.includes(UI.docY)?UI.docY:C.M[i].slice(0,4);
   const ySel=`<select class="inp" id="docY" aria-label="Tahun" style="background:#fff;color:#000">${years.map(v=>`<option ${v===y?'selected':''}>${v}</option>`).join('')}</select>`;
@@ -1241,7 +1252,7 @@ async function mirrorSync(){
         try{let d=PD.m;const parts=f.p.split('/'),fn=parts.pop();for(const q of parts)d=await d.getDirectoryHandle(q);same=(await(await d.getFileHandle(fn)).getFile()).size===f.size}catch(e){}
         if(!same){await fwriteRoot(PD.m,f.p,await fget(f.p));n++}}}
       else{await fwriteRoot(PD.m,'data/data.json',CK?await encEnvelope():JSON.stringify(S));n++}
-    PD.mOk=true;PD.mAt=new Date();toast(`Salinan cermin dikemas kini (${n} fail disalin).`)}
+    PD.mOk=true;PD.mAt=new Date();S.set.mirAt=todayD();toast(`Salinan cermin dikemas kini (${n} fail disalin).`)}
   catch(e){PD.mOk=false;toast('Salinan cermin gagal. Pastikan folder cermin boleh diakses.')}
   pdBadge();if(UI.view==='data')render(true);
 }
@@ -1269,7 +1280,7 @@ let lastAct=Date.now();
 async function doLock(why){
   if(!CK||!S)return;if(why===true)why='auto';else if(!why)why='man';
   slog(lockReason[why]||'Dikunci',true);if(!PD.dir)save();
-  if(PD.dir){clearTimeout(PD.t);await pdSave();LOCKENV=await encEnvelope()}else{try{await encQ}catch(e){}}
+  if(PD.dir){clearTimeout(PD.t);await pdSave();LOCKENV=await encEnvelope()}else{try{await encQ}catch(e){}LOCKENV=await lsGet(KEYE)}
   S=null;hist=[];lastSnap='';CK=null;KS=null;UI.expOk=false;UI.rstEnv=null;locked=true;$('#rep')?.remove();try{closeSheet()}catch(e){}showLock({auto:'Dikunci secara automatik kerana tidak aktif.',hide:'Dikunci kerana tetingkap disembunyikan.',show:'Dikunci semula.'}[why]||'');
 }
 setInterval(()=>{if(!locked&&CK&&S&&S.set&&+S.set.autolock>0&&Date.now()-lastAct>S.set.autolock*60000)doLock('auto')},15000);
@@ -1593,7 +1604,7 @@ function semakData(s,C){
   const dup=Object.values(g).filter(a=>a.length>1&&a.some(x=>x.amt<0));
   if(dup.length)F.push({lv:'s',t:`${dup.length} kemungkinan transaksi berganda`,d:dup.slice(0,4).map(a=>`${fmtD(a[0].date)} ${RM(Math.abs(a[0].amt))}: ${a.map(x=>esc(x.desc)+' ('+esc(acctOf(x.acct).name)+')').join(' / ')}`).join(' · ')+(dup.length>4?' …':''),go:'transaksi'});
   const byK={};S.trx.filter(t=>t.amt<0&&t.kat!=='Pindahan').forEach(t=>{(byK[t.kat]=byK[t.kat]||[]).push(-t.amt)});const med=a=>{const b=a.slice().sort((x,y)=>x-y);return b[Math.floor(b.length/2)]};
-  const odd=S.trx.filter(t=>t.amt<0&&t.kat!=='Pindahan'&&(byK[t.kat]||[]).length>=5&&-t.amt>Math.max(100,3*med(byK[t.kat])));
+  const mdn={};for(const k in byK)mdn[k]=med(byK[k]);const odd=S.trx.filter(t=>t.amt<0&&t.kat!=='Pindahan'&&(byK[t.kat]||[]).length>=5&&-t.amt>Math.max(100,3*mdn[t.kat]));
   const hiPay=[];s.items.forEach(it=>{for(const[mk,a]of Object.entries(it.act)){const k=C.M.indexOf(mk);if(k<0||a.amt===undefined||it.cat==='belanja')continue;const p=C.rows[it.id].plan[k];if(p&&a.amt>1.5*p&&a.amt-p>50)hiPay.push(`${esc(it.name)} ${mkLbl(mk)}: ${RM(a.amt)} (pelan ${RM(p)})`)}});
   if(odd.length||hiPay.length)F.push({lv:'s',t:`${odd.length+hiPay.length} bayaran jauh lebih tinggi daripada biasa`,d:[...odd.slice(0,3).map(t=>`${fmtD(t.date)} ${esc(t.desc)} ${RM(-t.amt)}`),...hiPay.slice(0,3)].join(' · '),go:odd.length?'transaksi':'rekod'});
   const mis=[];s.items.filter(x=>x.cat==='hutang').forEach(it=>{const r=C.rows[it.id];r.adj.forEach((v,k)=>{if(r.stm[k]&&Math.abs(v)>Math.max(5,0.02*Math.abs(it.penyata[C.M[k]]||0)))mis.push(`${esc(it.name)} ${mkLbl(C.M[k])}: ${v>0?'+':''}${RM(v)}`)})});
@@ -1889,7 +1900,7 @@ function cxVTanggungan(y,K){
 }
 function cxVJadual(y,K){
   const R=cxRel(y),B=cxBand(y),T=S.cukai.tarikh,ys=Object.keys(S.cukai.rel).filter(v=>v!==y);
-  return`<div class="sect"><h2>Jadual pelepasan YA ${y}</h2><p class="muted">Senarai dan had pelepasan berubah setiap tahun mengikut Belanjawan. Semak dengan senarai rasmi LHDN (hasil.gov.my) dan kemas kini di sini. Kata kunci digunakan untuk mencadangkan transaksi (pisahkan dengan |).</p>
+  return`<div class="sect"><h2>Jadual pelepasan YA ${y}</h2>${relBanner(y)}<p class="muted">Senarai dan had pelepasan berubah setiap tahun mengikut Belanjawan. Semak dengan senarai rasmi LHDN (hasil.gov.my) dan kemas kini di sini. Kata kunci digunakan untuk mencadangkan transaksi (pisahkan dengan |).</p>
    <div class="row" style="margin-bottom:10px">${ys.length?`<label class="row muted">Salin daripada YA <select class="inp" id="cxCopyY">${ys.map(v=>`<option>${v}</option>`).join('')}</select></label><button class="btn sm" data-cxcopy>Salin</button>`:''}<button class="btn sm" data-cxreset>${UI.arm==='cxreset'?'Pasti set semula?':'Set semula kepada lalai YA 2026'}</button></div>
    <div class="scroll"><table class="t"><thead><tr><th>Pelepasan</th><th>Jenis</th><th class="n">Had (RM)</th><th>Kata kunci transaksi</th><th></th></tr></thead><tbody>
    ${R.map(r=>`<tr><td><input class="inp" style="width:100%;min-width:220px" data-cxr="nama|${r.id}" value="${esc(r.nama)}"></td><td>${{auto:'Automatik',rel:'Pelepasan',potongan:'Potongan',rebat:'Rebat'}[r.jenis]}</td><td class="n">${r.jenis==='rel'||(r.jenis==='auto'&&r.id!=='anak')?`<input class="inp" inputmode="decimal" data-cxr="had|${r.id}" value="${r.had}">`:'—'}</td><td>${r.jenis==='auto'?'':`<input class="inp" style="width:100%;min-width:160px" data-cxr="kw|${r.id}" value="${esc(r.kw)}">`}</td><td>${REL_DEF.some(d=>d.id===r.id)?'':`<button class="btn sm dng" data-cxrdel="${r.id}">Padam</button>`}</td></tr>`).join('')}</tbody></table></div>
@@ -2222,7 +2233,7 @@ async function openXlsx(){
   add('Daftar cetakan',[['Tarikh','No. rujukan','Versi','Dokumen','Cara','Lokasi','Catatan']].concat((S.cetak||[]).map(c=>[c.t.slice(0,16).replace('T',' '),c.ref,c.ver,c.tajuk,c.cara,c.path,c.nota||''])));
   add('Akaun',[['Akaun','Jenis']].concat(S.akaun.map(a=>[a.name,JENIS[a.jenis]||a.jenis])));
   add('Kamus data',D.concat([['Semua','Format tarikh','YYYY-MM-DD'],['Semua','Mata wang','Ringgit Malaysia (RM)'],['Semua','Sumber','Dieksport daripada SPKP pada '+todayD()+'. Sandaran penuh (.json) mengandungi semua data termasuk tetapan.']]));
-  busy(false);const buf=XLSX.write(wb,{type:'array',bookType:'xlsx'});return saveFile('spkp-data-lengkap-'+todayD()+'.xlsx',new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  busy(false);const buf=XLSX.write(maskWb(wb),{type:'array',bookType:'xlsx'});return saveFile('spkp-data-lengkap-'+todayD()+'.xlsx',new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
 }
 function ltAlerts(){
   if(!S.lt)return'';const td=todayD(),a=[];
@@ -2240,7 +2251,7 @@ function xDoc(kind){
   if(kind==='cukai')return{title:'Ringkasan e-Filing BE YA '+y,fname:'ringkasan-efiling-be-'+y,html:cukaiPrint(y),opts:sel};
   if(kind==='audit')return{title:'Pakej Dokumen Sokongan Cukai YA '+y,fname:'pakej-audit-cukai-'+y,html:auditPrint(y),opts:sel};
   if(kind==='gaji')return{title:'Penyata Gaji Tahunan '+y,fname:'penyata-gaji-tahunan-'+y,html:gajiPrint(y),opts:sel,wide:true};
-  if(kind==='waris')return{title:'Fail Rujukan Waris',fname:'fail-rujukan-waris-'+todayD(),html:warisPrint(),opts:'<span style="font-size:13px;color:#b3261e">SULIT. Simpan di tempat selamat.</span>'};
+  if(kind==='waris')return{title:'Fail Rujukan Waris',fname:'fail-rujukan-waris-'+todayD(),html:(S.set.kec?warisPrint().replace('<div class="sig">',()=>kecSteps()+'<div class="sig">'):warisPrint()),opts:'<span style="font-size:13px;color:#b3261e">SULIT. Simpan di tempat selamat.</span>'};
   return{title:'Laporan Semakan Kewangan Tahunan '+y,fname:'semakan-tahunan-'+y,html:semakanPrint(y),opts:sel};
 }
 const relSlug=(y,id)=>slug((cxRel(y).find(r=>r.id===id)||{nama:id}).nama.split(/[(:,]/)[0]).slice(0,40);
@@ -2890,7 +2901,7 @@ function postRender(){
   document.querySelectorAll('#app .seg').forEach(seg=>{const bs=[...seg.querySelectorAll('button')].filter(b=>b.dataset.cxs||b.dataset.lts||b.dataset.pas||b.dataset.hs);if(bs.length<4||seg.nextElementSibling&&seg.nextElementSibling.classList.contains('segsel'))return;
     seg.classList.add('sub');const sel=document.createElement('select');sel.className='inp segsel';sel.setAttribute('aria-label','Bahagian');sel.innerHTML=bs.map((b,j)=>`<option value="${j}" ${b.classList.contains('on')?'selected':''}>${esc(b.textContent)}</option>`).join('');sel.addEventListener('change',()=>bs[+sel.value].click());seg.after(sel)});
   /* borang tambah di sebalik butang */
-  const SKIP=new Set(['pinForm','pinChg','rstForm','lockForm','gqForm','itForm','lsForm','qaTrxForm']);
+  const SKIP=new Set(['pinForm','pinChg','rstForm','kecForm','lockForm','gqForm','itForm','lsForm','qaTrxForm']);
   document.querySelectorAll('#app form.form').forEach(f=>{if(f.closest('details.addf')||f.closest('.card[style*="border:2px"]')||SKIP.has(f.id)||!f.id)return;
     const bt=f.querySelector('button'),lbl=bt?bt.textContent.trim():'Tambah',d=document.createElement('details');d.className='addf';d.open=!!(UI.openAdd&&UI.openAdd[f.id]);d.dataset.f=f.id;
     d.innerHTML=`<summary class="btn">+ ${esc(/^(tambah|simpan|rekod|masukkan)/i.test(lbl)?lbl.replace(/^(Tambah|Simpan|Rekod|Masukkan)\s*/i,m=>m):lbl)}</summary>`;f.parentNode.insertBefore(d,f);d.appendChild(f);
@@ -3108,8 +3119,8 @@ async function mClick(b,d,s,arm){
 }
 
 /* ---------- KESELAMATAN FOLDER: SULITKAN SEMUA FAIL DALAM PENDRIVE ---------- */
-const MIR=/^(data\/|resit\/|dokumen\/|penyata\/|cukai\/|aset\/|slip\/|perkhidmatan\/|arkib\/|cetakan\/|eksport\/|BACA)/;
-const SAFE=p=>/^(lib\/|Buka SPKP\.html$|BACA SAYA\.txt$|Buat ikon desktop\.cmd$|Pasang ikon pendrive\.cmd$|desktop\.ini$|autorun\.inf$|autorun-lama\.inf$|spkp\.ico$|\.DS_Store$)/i.test(p)||/\.html$/i.test(p)&&!p.includes('/');
+const MIR=/^(data\/|resit\/|dokumen\/|penyata\/|cukai\/|aset\/|slip\/|perkhidmatan\/|arkib\/|cetakan\/|eksport\/|fail\/|BACA)/;
+const SAFE=p=>/^(lib\/|arkib\/versi\/|Buka SPKP\.html$|BACA SAYA\.txt$|Buat ikon desktop\.cmd$|Pasang ikon pendrive\.cmd$|desktop\.ini$|autorun\.inf$|autorun-lama\.inf$|spkp\.ico$|\.DS_Store$)/i.test(p)||/\.html$/i.test(p)&&!p.includes('/');
 const isEnvTxt=t=>{try{const o=JSON.parse(t);return!!(o&&o.ct&&o.salt&&o.iv)}catch(e){return false}};
 async function encJSON(txt,key){const iv=crypto.getRandomValues(new Uint8Array(12)),ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,te.encode(txt));return envWrap({iv:b64(iv),ct:b64(ct)})}
 async function decJSON(txt,key){const o=JSON.parse(txt);return td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(o.iv)},key,ub64(o.ct)))}
@@ -3222,7 +3233,7 @@ async function expGuard(name){
 /* --- kod pemulihan --- */
 function rcShow(rc){UI.rcTmp=rc;
   sheet(`<h3 style="margin-top:0">Kod pemulihan SPKP</h3><p class="muted" style="margin-top:0">Kod ini boleh membuka data anda jika PIN dilupa. Ia hanya dipaparkan <b>sekali</b>.</p>
-   <div class="rcbox" id="rcBox">${esc(rc)}</div>
+   <div class="rcbox" id="rcBox">${esc(rc)}</div><p class="muted" style="margin:6px 0 0;font-size:13px">Cap jari kod SPKP semasa: <b>${esc(FP.now||'-')}</b> (turut dicetak).</p>
    <ul class="muted" style="padding-left:18px;margin:10px 0"><li>Cetak atau tulis, simpan di tempat selamat (contohnya bersama dokumen wasiat).</li><li>Jangan simpan dalam pendrive yang sama, telefon atau e-mel.</li><li>Sesiapa yang ada kod ini boleh membuka data anda.</li></ul>
    <div class="row"><button class="btn" data-rcprint>Cetak</button><button class="btn" data-rccopy>Salin</button></div>
    <label class="row" style="margin-top:12px"><input type="checkbox" class="chk" id="rcSaved"> Saya sudah menyimpan kod ini</label>
@@ -3231,7 +3242,7 @@ function rcShow(rc){UI.rcTmp=rc;
   const c=$('#rcSaved');if(c)c.onchange=()=>{$('[data-rcdone]').disabled=!c.checked}}
 async function rcMake(){const rc=rcGen();KS.r=await slotMake(rcNorm(rc),'r',CK);S.set.rcAt=todayD();save();slog('Kod pemulihan baharu dijana');return rc}
 function rcPrint(rc){const f=document.createElement('iframe');f.style.cssText='position:fixed;width:0;height:0;border:0;right:0;bottom:0';document.body.appendChild(f);
-  f.srcdoc=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Kod pemulihan SPKP</title><style>body{font-family:system-ui,sans-serif;padding:30px}h1{font-size:20px}.k{font:700 26px/1.4 ui-monospace,Consolas,monospace;letter-spacing:2px;border:2px solid #222;padding:18px;text-align:center;margin:18px 0}p{font-size:13px}</style></head><body><h1>Kod pemulihan SPKP</h1><p>Dijana pada ${esc(fmtD(todayD()))}. Masukkan kod ini pada skrin PIN jika PIN dilupa.</p><div class="k">${esc(rc)}</div><p>Simpan di tempat selamat. Sesiapa yang ada kod ini boleh membuka data kewangan anda. Jika kod baharu dijana, kod ini tidak lagi membuka data semasa (tetapi masih membuka sandaran lama).</p></body></html>`;
+  f.srcdoc=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Kod pemulihan SPKP</title><style>body{font-family:system-ui,sans-serif;padding:30px}h1{font-size:20px}.k{font:700 26px/1.4 ui-monospace,Consolas,monospace;letter-spacing:2px;border:2px solid #222;padding:18px;text-align:center;margin:18px 0}p{font-size:13px}</style></head><body><h1>Kod pemulihan SPKP</h1><p>Dijana pada ${esc(fmtD(todayD()))}. Masukkan kod ini pada skrin PIN jika PIN dilupa.</p><div class="k">${esc(rc)}</div><p><b>Cap jari kod SPKP:</b> ${esc(FP.now||'-')}. Nombor ini dipaparkan di bahagian bawah skrin kunci. Jika berbeza dan anda tidak mengemas kini SPKP sendiri, jangan masukkan PIN. Selepas setiap kemas kini, catat cap jari baharu di sini: ____________________</p><p>Simpan di tempat selamat. Sesiapa yang ada kod ini boleh membuka data kewangan anda. Jika kod baharu dijana, kod ini tidak lagi membuka data semasa (tetapi masih membuka sandaran lama).</p></body></html>`;
   f.onload=()=>{try{f.contentWindow.print()}catch(e){}setTimeout(()=>f.remove(),60000)}}
 
 /* --- cap jari kod --- */
@@ -3242,9 +3253,9 @@ async function fpInit(){
   try{FP.old=JSON.parse(localStorage.getItem('spkp_fp')||'null')}catch(e){}
   if(!FP.old){fpAccept(true)}else if(FP.old.fp!==FP.now)FP.changed=true;
 }
-function fpAccept(quiet){try{localStorage.setItem('spkp_fp',JSON.stringify({fp:FP.now,at:todayD()}))}catch(e){}if(!quiet&&FP.changed)slog('Versi kod baharu diterima: '+FP.now+(FP.old?' (sebelum: '+FP.old.fp+')':''));FP.changed=false;FP.old={fp:FP.now,at:todayD()};if(S&&S.set)S.set.fp=FP.now}
-function fpCheckS(){if(!S||!S.set||!FP.now)return;if(!S.set.fp){S.set.fp=FP.now;return}if(S.set.fp!==FP.now&&!FP.changed){FP.changed=true;FP.old={fp:S.set.fp,at:''}}}
-function fpNotice(){if(!FP.changed)return'';return`<div class="alert fpn" style="border-color:var(--warn);text-align:left"><h3 style="color:var(--warn);margin-top:0">Kod SPKP telah berubah</h3><p class="muted" style="margin:0 0 8px">Cap jari kod: <b>${esc(FP.old&&FP.old.fp||'?')}</b> → <b>${esc(FP.now)}</b>${FP.old&&FP.old.at?` (sejak ${esc(fmtD(FP.old.at))})`:''}. Ini normal jika anda sendiri baru mengemas kini SPKP. Jika tidak, <b>jangan masukkan PIN</b>; semak fail dalam pendrive atau akaun GitHub anda.</p><button type="button" class="btn sm" data-fpok>Saya yang kemas kini, teruskan</button></div>`}
+function fpAccept(quiet){try{localStorage.setItem('spkp_fp',JSON.stringify({fp:FP.now,at:todayD(),v:APPVER}))}catch(e){}if(!quiet&&FP.changed)slog('Versi kod baharu diterima: '+FP.now+(FP.old?' (sebelum: '+FP.old.fp+')':''));FP.changed=false;FP.old={fp:FP.now,at:todayD()};if(S&&S.set)S.set.fp=FP.now}
+function fpCheckS(){if(S&&S.set){setTimeout(verArchive,1500);whatsNew()}if(S&&S.set&&S.set.awam)try{setPriv(true)}catch(e){}if(PD.dir&&S&&S.set&&!S.set.pdSince)S.set.pdSince=todayD();if(!S||!S.set||!FP.now)return;if(!S.set.fp){S.set.fp=FP.now;return}if(S.set.fp!==FP.now&&!FP.changed){FP.changed=true;FP.old={fp:S.set.fp,at:''}}}
+function fpNotice(){if(!FP.changed)return'';return`<div class="alert fpn" style="border-color:var(--warn);text-align:left"><h3 style="color:var(--warn);margin-top:0">Kod SPKP telah berubah</h3><p class="muted" style="margin:0 0 8px">Versi ${esc(FP.old&&FP.old.v||'?')} → <b>${APPVER}</b>. Cap jari kod: <b>${esc(FP.old&&FP.old.fp||'?')}</b> → <b>${esc(FP.now)}</b>${FP.old&&FP.old.at?` (sejak ${esc(fmtD(FP.old.at))})`:''}. Ini normal jika anda sendiri baru mengemas kini SPKP. Jika tidak, <b>jangan masukkan PIN</b>; semak fail dalam pendrive atau akaun GitHub anda.</p><button type="button" class="btn sm" data-fpok>Saya yang kemas kini, teruskan</button></div>`}
 
 /* --- skrin kunci --- */
 function showLock(msg){
@@ -3257,7 +3268,7 @@ function showLock(msg){
    <div class="row" style="justify-content:center;margin-top:14px"><button type="button" class="btn sm" data-rcmode>${rc?'Guna PIN / frasa laluan':'Lupa PIN? Guna kod pemulihan'}</button></div>
    <p class="muted" style="margin-top:22px">${E.rc?'':'Tiada kod pemulihan untuk data ini. '}Jika PIN dan kod pemulihan hilang, data tidak boleh dibuka. Pulihkan daripada sandaran selepas mula semula.</p>
    <button type="button" class="btn sm dng" data-forgot>${UI.arm==='forgot'?'Pasti padam data & mula semula?':'Padam data & mula semula'}</button>
-   ${FP.now?`<p class="muted" style="margin-top:18px;font-size:12px">Cap jari kod: ${esc(FP.now)}</p>`:''}</form></div>`;
+   ${FP.now?`<p class="muted" style="margin-top:18px;font-size:12px">Versi ${APPVER} · cap jari kod: ${esc(FP.now)}</p>`:''}</form></div>`;
   setTimeout(()=>{const i=$('#pinIn');i&&i.focus()},50);
 }
 async function unlock(pin){
@@ -3299,8 +3310,8 @@ async function integrityGate(kind){
 async function igUse(i){
   const x=UI.igB&&UI.igB[i];if(!x)return;
   if(PD.dir){try{const old=await fread('data/data.json');if(old)await fwrite(`arkib/rosak/data-${new Date().toISOString().replace(/[:.]/g,'-')}.json`,old)}catch(e){}}
-  else{try{const raw=localStorage.getItem(KEY)||localStorage.getItem(KEYE);if(raw)await IDB.kput('rosak-'+Date.now(),raw)}catch(e){}}
-  if(x.enc){LOCKENV=x.t;PD.igRestore=x.b.name;if(!PD.dir){try{localStorage.setItem(KEYE,x.t);localStorage.removeItem(KEY)}catch(e){}}return showLock('Masukkan PIN atau kod pemulihan untuk sandaran '+bakName(x.b.name)+'.')}
+  else{try{const raw=(await lsGet(KEY))||(await lsGet(KEYE));if(raw)await IDB.kput('rosak-'+Date.now(),raw)}catch(e){}}
+  if(x.enc){LOCKENV=x.t;PD.igRestore=x.b.name;if(!PD.dir){try{await lsPut(KEYE,x.t);lsDel(KEY)}catch(e){}}return showLock('Masukkan PIN atau kod pemulihan untuk sandaran '+bakName(x.b.name)+'.')}
   S=migrate(JSON.parse(x.t));slogQ('Dipulihkan daripada sandaran '+x.b.name);locked=false;document.body.classList.remove('locked');secOnOpen('p',null);
   if(PD.dir){PD.bak=todayD();await pdSave()}else save();snap();route();pdBadge();toastX('Data dipulihkan daripada sandaran '+bakName(x.b.name)+'.',{long:true});
 }
@@ -3322,8 +3333,8 @@ async function forgetPC(){
   try{sessionStorage.clear()}catch(e){}
   try{const db=await IDB.open();db.close()}catch(e){}IDB.p=null;
   await new Promise(r=>{try{const q=indexedDB.deleteDatabase('pelanHutang_resit');q.onsuccess=q.onerror=q.onblocked=()=>r()}catch(e){r()}});
-  try{if(window.caches)for(const k of await caches.keys())await caches.delete(k)}catch(e){}
-  try{if(navigator.serviceWorker)for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}catch(e){}
+  try{if(window.caches)for(const k of await caches.keys())if(/spkp/i.test(k))await caches.delete(k)}catch(e){}
+  try{const me=new URL('./',location.href).href;if(navigator.serviceWorker)for(const r of await navigator.serviceWorker.getRegistrations())if(r.scope===me)await r.unregister()}catch(e){}
   S=null;CK=null;KS=null;hist=[];lastSnap='';PD.dir=null;PD.m=null;locked=true;busy(false);closeSheet();document.body.classList.add('locked');
   $('#app').innerHTML=`<div class="wrap"><div class="gate">${LOGO(64)}<h2>Komputer ini telah dilupakan</h2><p class="muted">Pautan ke folder pendrive, tetapan, salinan sementara dan cache SPKP telah dipadam daripada pelayar ini. Data dalam pendrive tidak terjejas.</p>
    <ul class="muted" style="text-align:left;padding-left:18px"><li>Tutup tab ini, kemudian cabut pendrive dengan selamat.</li><li>Padam sejarah pelayar (Ctrl+Shift+Del) jika anda tidak mahu nama fail kelihatan dalam sejarah.</li><li>Semak folder Muat Turun untuk fail eksport atau cetakan yang tertinggal.</li></ul></div></div>`;
@@ -3331,7 +3342,7 @@ async function forgetPC(){
 
 /* --- pendrive dicabut / halaman dipulihkan / tetingkap disembunyikan --- */
 let hidAt=0;
-function hideMin(){const v=S&&S.set&&S.set.lockHide;return v===undefined||v===null||v===''?5:+v}
+function hideMin(){if(S&&S.set&&S.set.awam)return 0;const v=S&&S.set&&S.set.lockHide;return v===undefined||v===null||v===''?5:+v}
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){hidAt=Date.now();if(CK&&!locked&&S&&hideMin()===0)doLock('hide')}
   else{if(hidAt&&CK&&!locked&&S){const m=hideMin();if(m>0&&Date.now()-hidAt>=m*60000)doLock('hide')}hidAt=0}});
@@ -3353,6 +3364,7 @@ function secTodo(I){
   if(FP.changed)I('r','Kod SPKP telah berubah','Pastikan anda sendiri yang mengemas kini. Cap jari baharu: '+FP.now,'<button class="btn sm" data-fpok>Saya yang kemas kini</button>');
   if(!PD.dir&&!CK)I('r','Data dalam pelayar ini tanpa PIN','Sesiapa yang menggunakan komputer ini boleh membuka data anda. Tetapkan PIN atau guna Mod Pendrive.','<a class="btn sm" href="#data">Tetapkan</a>');
   if(CK&&KS&&!KS.r)I('w','Kod pemulihan belum dijana','Tanpa kod ini, data hilang jika PIN dilupa.','<button class="btn sm" data-rcgen>Jana</button>');
+  secTodo2(I);verTodo(I);
   if(CK&&KS&&KS.p&&KS.p.ui==='n'&&!S.set.pinOkWeak)I('i','PIN nombor mudah diteka jika pendrive dicuri','Tukar kepada frasa laluan 10 aksara atau lebih.','<a class="btn sm" href="#data">Tukar</a>');
 }
 function browserChip(){if(PD.dir||!S||inArtifact())return'';return`<a href="#data" class="chip ${CK?'':'r'}" title="Data disimpan dalam pelayar komputer ini" style="text-decoration:none">${CK?'Data dalam pelayar':'Data dalam pelayar · tiada PIN'}</a> `}
@@ -3365,7 +3377,7 @@ function secSection(){
   const fp=`<p class="muted" style="margin:10px 0 0">Cap jari kod SPKP: <b>${esc(FP.now||'-')}</b>. Catat nombor ini. Versi pendrive dan PWA yang sama sepatutnya mempunyai cap jari yang sama. Jika menggunakan PWA dari GitHub, aktifkan pengesahan dua langkah (2FA) pada akaun GitHub anda.</p>`;
   if(!CK)return H+`${!PD.dir&&!inArtifact()?`<div class="alert" style="border-color:var(--warn)"><p style="margin:0"><b>Mod pelayar.</b> Data disimpan dalam pelayar komputer ini${fsOK()?'. Gunakan Mod Pendrive supaya data tidak tertinggal di komputer':''}. Tanpa PIN, sesiapa yang menggunakan komputer ini boleh membuka data anda.</p></div>`:''}
    <h3 class="sech">Tetapkan PIN atau frasa laluan</h3><p class="muted" style="margin-top:0">Semua data, resit, dokumen dan sandaran akan disulitkan (AES-256). Anda boleh guna PIN 4–8 digit, tetapi <b>frasa laluan 10 aksara atau lebih</b> jauh lebih selamat jika pendrive hilang. Kod pemulihan akan dijana untuk anda simpan.</p>
-   <form id="pinForm" class="form"><label>PIN / frasa laluan baharu<input type="password" name="p1" autocomplete="new-password" data-pwm="pinPwm"></label><div class="pwm" id="pinPwm"></div><label>Ulang<input type="password" name="p2" autocomplete="new-password"></label><div><button class="btn pri">Tetapkan</button></div></form>${off}${fp}`;
+   <form id="pinForm" class="form"><label>PIN / frasa laluan baharu<input type="password" name="p1" autocomplete="new-password" data-pwm="pinPwm"></label><div class="pwm" id="pinPwm"></div><label>Ulang<input type="password" name="p2" autocomplete="new-password"></label><div><button class="btn pri">Tetapkan</button></div></form>${off}${fp}${secSection2()}${verSection()}`;
   const R=UI.igRes,L=(S.seclog||[]).slice().reverse(),LL=UI.slogAll?L:L.slice(0,12),hm=hideMin();
   return H+`${UI.mustPin?`<div class="alert" style="border-color:var(--warn)"><h3 style="color:var(--warn);margin-top:0">Tetapkan PIN baharu</h3><p class="muted">Anda membuka data dengan kod pemulihan. Tetapkan PIN atau frasa laluan baharu. Kod pemulihan baharu juga akan dijana kerana kod lama sudah digunakan.</p>
     <form id="pinChg" class="form"><label>PIN / frasa laluan baharu<input type="password" name="p1" autocomplete="new-password" data-pwm="chgPwm"></label><div class="pwm" id="chgPwm"></div><label>Ulang<input type="password" name="p2" autocomplete="new-password"></label><div><button class="btn pri">Tetapkan PIN baharu</button></div></form></div>`:''}
@@ -3386,6 +3398,8 @@ function secSection(){
    <button class="btn" data-igcheck>Semak sekarang</button>
    ${R?`<ul class="list"><li><span>Data utama</span><b class="${R.main==='ok'?'pos':'neg'}">${R.main==='ok'?'OK':R.main==='hash'?'Tidak sepadan':R.main}</b></li><li><span>Sandaran boleh dibaca</span><b>${R.ok}</b></li>${R.skip?`<li><span>Sandaran dengan PIN lain (tidak disemak)</span><b>${R.skip}</b></li>`:''}<li><span>Sandaran rosak</span><b class="${R.bad.length?'neg':''}">${R.bad.length}</b></li>${PD.dir?`<li><span>Fail bersulit OK</span><b>${R.files}</b></li><li><span>Fail bersulit bermasalah</span><b class="${R.fbad.length?'neg':''}">${R.fbad.length}</b></li>`:''}</ul>${R.bad.length||R.fbad.length?`<p class="muted">${[...R.bad,...R.fbad].slice(0,8).map(esc).join('<br>')}</p>`:''}`:''}
    ${fp}
+   ${secSection2()}
+   ${verSection()}
    <h3 class="sech">Komputer ini</h3>
    ${PD.dir?`<p class="muted" style="margin-top:0">Selepas menggunakan komputer sekolah atau komputer orang lain, padam semua jejak SPKP daripada pelayar ini: pautan ke folder pendrive, tetapan, salinan sementara dan cache. Data dalam pendrive tidak terjejas.</p><button class="btn" data-forgetpc>${UI.arm2==='forgetpc'?'Pasti? Tekan sekali lagi':'Lupakan komputer ini'}</button>`
      :`<p class="muted" style="margin-top:0">Data anda disimpan dalam pelayar ini. Butang ini memadam <b>semua</b> data SPKP daripada komputer ini. Muat turun sandaran dahulu.</p><button class="btn dng" data-forgetpc>${UI.arm2==='forgetpc'?'Pasti padam semua data dari pelayar ini?':'Padam semua data SPKP dari pelayar ini'}</button>`}
@@ -3409,7 +3423,7 @@ document.addEventListener('click',async e=>{
   const arm2=k=>{if(UI.arm2===k){UI.arm2=null;return true}UI.arm2=k;render(true);return false};
   if(d.rcgen!==undefined){if(!CK||!KS)return;if(KS.r&&!arm2('rcgen'))return;const rc=await rcMake();render(true);return rcShow(rc)}
   if(d.rcprint!==undefined)return rcPrint(UI.rcTmp||'');
-  if(d.rccopy!==undefined){try{await navigator.clipboard.writeText(UI.rcTmp||'');toastX('Kod disalin. Tampal di tempat selamat, kemudian padam salinan.')}catch(x){toastX('Salin secara manual.')}return}
+  if(d.rccopy!==undefined){try{await navigator.clipboard.writeText(UI.rcTmp||'');clipClear();toastX('Kod disalin. Papan klip akan dikosongkan selepas 60 saat.')}catch(x){toastX('Salin secara manual.')}return}
   if(d.rcdone!==undefined){UI.rcTmp=null;closeSheet();return render(true)}
   if(d.slogall!==undefined){UI.slogAll=!UI.slogAll;return render(true)}
   if(d.igcheck!==undefined)return igRun();
@@ -3428,10 +3442,233 @@ document.addEventListener('submit',async e=>{
   if(f.id==='rstForm'){busy('Membuka sandaran…');try{const r=await envOpen(JSON.parse(UI.rstEnv),String(F.get('sec')||''));UI.rstEnv=null;busy(false);slog('Sandaran bersulit dipulihkan');return restoreObj(JSON.parse(r.pt))}catch(x){busy(false);return toastX(x.message==='ROSAK'?'Sandaran ini rosak.':'PIN atau kod tidak sepadan dengan sandaran ini.')}}
 },true);
 
+/* ---------- KESELAMATAN TAMBAHAN: NAMA FAIL NEUTRAL, PWA, TOPENG, CERMIN, LATIHAN, KECEMASAN ---------- */
+const daysSince=d=>d?Math.round((Date.parse(todayD())-Date.parse(d))/864e5):Infinity;
+
+/* --- nama fail neutral (pemetaan logik -> fizikal dalam data bersulit) --- */
+const NMQ=/^(resit|dokumen|penyata|cukai|aset|slip|perkhidmatan|arkib|cetakan|eksport)\/.+\.enc$/;
+function nmRand(){const r=crypto.getRandomValues(new Uint8Array(12));return[...r].map(x=>RC_AB[x&31]).join('')}
+function nmPhys(p,create){
+  const m=S&&S.nmap;if(m&&m[p])return m[p];
+  if(create&&S&&S.set&&S.set.neutral&&CK&&NMQ.test(p)){S.nmap=S.nmap||{};const n='fail/'+nmRand()+'.enc';S.nmap[p]=n;return n}
+  return p}
+function nmLogical(list){const m=S&&S.nmap;if(!m)return list;const rv={};for(const[k,v]of Object.entries(m))rv[v]=k;list.forEach(f=>{if(rv[f.p])f.p=rv[f.p]});return list}
+async function fgetP(path){try{const parts=path.split('/'),fn=parts.pop(),d=await dget(parts.join('/'),false);return await(await d.getFileHandle(fn)).getFile()}catch(e){return null}}
+async function fdelP(path){try{const parts=path.split('/'),fn=parts.pop(),d=await dget(parts.join('/'),false);await d.removeEntry(fn)}catch(e){}
+  if(PD.m&&MIR.test(path)){try{let d=PD.m;const parts=path.split('/'),fn=parts.pop();for(const q of parts)d=await d.getDirectoryHandle(q);await d.removeEntry(fn)}catch(e){}}}
+async function fwriteP(path,data){await fwriteRoot(PD.dir,path,data);if(PD.m&&MIR.test(path))mirrorWrite(path,data)}
+async function neutralOn(){
+  if(!PD.dir||!CK)return 0;S.nmap=S.nmap||{};let n=0;const L=(await walk(PD.dir)).filter(f=>NMQ.test(f.p)&&!f.p.startsWith('fail/'));
+  for(const f of L){busy(`Menukar nama ${n+1} / ${L.length}…`,(n+1)/L.length);try{const b=await fgetP(f.p);if(!b)continue;const q='fail/'+nmRand()+'.enc';await fwriteP(q,b);S.nmap[f.p]=q;await fdelP(f.p);n++}catch(e){}}
+  busy(false);S.set.neutral=true;slog(`Nama fail neutral diaktifkan (${n} fail)`,true);commit(true);return n}
+async function neutralOff(){
+  if(!PD.dir||!S.nmap)return 0;let n=0;const E=Object.entries(S.nmap);
+  for(const[l,q]of E){busy(`Memulihkan nama ${n+1} / ${E.length}…`,(n+1)/E.length);try{const b=await fgetP(q);if(b){await fwriteP(l,b);await fdelP(q)}delete S.nmap[l];n++}catch(e){}}
+  busy(false);S.set.neutral=false;slog(`Nama fail asal dipulihkan (${n} fail)`,true);commit(true);return n}
+
+/* --- PWA di github.io: storan pelayar dikongsi dengan laman lain akaun yang sama --- */
+const SHARED_ORIGIN=/\.(github|gitlab)\.io$/i.test(location.hostname);
+function pwaGate(){
+  if(!SHARED_ORIGIN||CK||PD.dir||!S||locked||inArtifact())return false;
+  $('#app').innerHTML=`<div class="wrap"><div class="gate" style="max-width:560px">${LOGO(64)}<h2>Tetapkan PIN untuk versi dalam talian</h2>
+   <p class="muted">SPKP dibuka dari <b>${esc(location.hostname)}</b>. Semua laman GitHub Pages di bawah akaun ini berkongsi storan pelayar yang sama, jadi aplikasi lain di akaun itu secara teknikal boleh membaca data yang tidak bersulit. PIN diwajibkan supaya data anda sentiasa disulitkan.</p>
+   ${cryptoOK?`<form id="pinForm" class="form" style="text-align:left"><label>PIN / frasa laluan<input type="password" name="p1" autocomplete="new-password" data-pwm="pwaPwm"></label><div class="pwm" id="pwaPwm"></div><label>Ulang<input type="password" name="p2" autocomplete="new-password"></label><div><button class="btn pri">Tetapkan dan teruskan</button></div></form>`:'<p class="neg">Pelayar ini tidak menyokong penyulitan. Gunakan Chrome atau Edge.</p>'}
+   ${fsOK()?'<p class="muted" style="margin-top:16px">Atau simpan data dalam folder pendrive:</p><button class="btn" data-pdon>Guna Mod Pendrive</button>':''}</div></div>`;
+  return true;
+}
+
+/* --- topeng nombor akaun / IC dalam cetakan dan eksport --- */
+function maskTxt(t){
+  if(!t||(S&&S.set&&S.set.mask===false))return t;
+  t=String(t).replace(/\b\d{6}[- ]\d{2}[- ](\d{4})\b/g,'******-**-$1');
+  return t.replace(/(?<![\d.,\/])\d(?:[ -]?\d){8,}(?![\d.,\/])/g,m=>{const dg=m.replace(/\D/g,'');if(/^0\d{8,10}$/.test(dg)||/^\d{4}-\d{2}-\d{2}$/.test(m))return m;let k=dg.length-4;return m.replace(/\d/g,c=>k-->0?'*':c)});
+}
+function maskHtml(h){return String(h).replace(/>([^<]+)</g,(m,t)=>'>'+maskTxt(t)+'<')}
+function maskDoc(D){if(D&&D.html&&!(S&&S.set&&S.set.mask===false))D.html=maskHtml(D.html);return D}
+function maskWb(wb){if(S&&S.set&&S.set.mask===false)return wb;for(const n of wb.SheetNames){const sh=wb.Sheets[n];for(const k in sh){if(k[0]==='!')continue;const c=sh[k];if(c&&c.t==='s'&&typeof c.v==='string'){const v=maskTxt(c.v);if(v!==c.v){c.v=v;delete c.w;delete c.h;delete c.r}}}}return wb}
+
+/* --- papan klip --- */
+function clipClear(){clearTimeout(clipClear.t);clipClear.t=setTimeout(function go(){if(document.hasFocus()){navigator.clipboard.writeText('').catch(()=>{})}else addEventListener('focus',()=>navigator.clipboard.writeText('').catch(()=>{}),{once:true})},60000)}
+
+/* --- latihan pemulihan --- */
+function drillSheet(){sheet(`<h3 style="margin-top:0">Latihan pemulihan</h3><p class="muted" style="margin-top:0">Taip kod pemulihan daripada kertas simpanan anda. Ini hanya menguji kod; tiada apa-apa diubah.</p>
+  <input class="inp" id="drillIn" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" style="width:100%;text-transform:uppercase">
+  <p id="drillMsg" style="min-height:1.4em"></p><div class="row" style="justify-content:flex-end"><button class="btn" data-shclose>Tutup</button><button class="btn pri" data-drillgo>Uji kod</button></div>`)}
+async function drillGo(){
+  const v=($('#drillIn')||{}).value||'',m=$('#drillMsg');if(!isRC(v)){m.className='neg';m.textContent='Format kod tidak betul (24 aksara).';return}
+  m.className='muted';m.textContent='Menguji…';
+  try{await slotOpen(KS.r,rcNorm(v))}catch(e){m.className='neg';m.textContent='Kod tidak sepadan dengan data semasa. Jika kertas asal hilang, jana kod baharu dalam bahagian Keselamatan data.';slog('Latihan pemulihan gagal: kod tidak sepadan');return}
+  let bk='';try{const B=await listBaks();if(B[0]){const t=B[0].src==='pd'?await fread('data/sandaran/'+B[0].name):await IDB.kget(B[0].name);const o=JSON.parse(t);if(o&&o.ks&&o.ks.r){await envOpen(o,v);bk=' Sandaran terkini ('+bakName(B[0].name)+') juga boleh dibuka.'}}}catch(e){bk=' Sandaran terkini tidak dapat dibuka dengan kod ini (mungkin dibuat sebelum kod dijana).'}
+  S.set.drillAt=todayD();slog('Latihan pemulihan berjaya');m.className='pos';m.textContent='Kod pemulihan betul.'+bk;
+}
+
+/* --- arahan kecemasan untuk waris --- */
+function kecSteps(){const K=S.set.kec||{};return`<h2>Cara membuka SPKP</h2><ol style="margin:4px 0 10px 18px;padding:0;line-height:1.6">
+  <li>Masukkan pendrive SPKP ke komputer Windows yang ada Google Chrome atau Microsoft Edge.</li>
+  <li>Buka folder <b>SPKP</b> dalam pendrive, kemudian klik dua kali <b>Buka SPKP.html</b>.</li>
+  <li>Jika diminta, tekan <b>Pilih folder SPKP</b> dan pilih folder SPKP dalam pendrive itu.</li>
+  <li>Pada skrin kunci, masukkan PIN. Jika PIN tidak diketahui, tekan <b>Lupa PIN? Guna kod pemulihan</b> dan taip kod pemulihan 24 aksara${K.kod?` (disimpan di: <b>${esc(K.kod)}</b>)`:''}.</li>
+  <li>Pastikan <b>cap jari kod</b> di bahagian bawah skrin kunci ialah <b>${esc(FP.now||'-')}</b> atau versi yang lebih baharu yang dikemas kini sendiri oleh pemilik.</li>
+  <li>Dalam SPKP, buka <b>Masa depan &gt; Jangka panjang</b> dan cetak <b>Fail rujukan waris</b> untuk senarai akaun, aset, perlindungan dan hutang.</li></ol>`}
+function kecDoc(){
+  const K=S.set.kec||{},ref='AKW-'+todayD().replace(/-/g,''),r=(a,b)=>b?`<tr><td style="width:38%"><b>${a}</b></td><td>${esc(b).replace(/\n/g,'<br>')}</td></tr>`:'';
+  return{title:'Arahan Kecemasan untuk Waris',fname:'arahan-kecemasan-waris-'+todayD(),opts:'<span style="font-size:13px;color:#b3261e">SULIT. Jangan simpan bersama kod pemulihan.</span>',
+   html:`<div class="doc">${docHead('ARAHAN KECEMASAN UNTUK WARIS','Cara mencapai rekod kewangan peribadi · SULIT',[['No. rujukan',ref],['Tarikh cetakan',fmtD(todayD())]])}
+   <p class="decl" style="margin-top:6px">Rekod kewangan saya disimpan dalam Sistem Pengurusan Kewangan Peribadi (SPKP) di dalam pendrive. Data itu disulitkan dan hanya boleh dibuka dengan PIN atau kod pemulihan. Dokumen ini <b>tidak</b> mengandungi PIN atau kod pemulihan.</p>
+   <h2>Lokasi</h2><table class="tight"><tbody>${r('Pendrive utama',K.utama||'—')}${r('Pendrive cermin (salinan)',K.cermin)}${r('Kertas kod pemulihan',K.kod||'—')}${r('Sandaran lain',K.lain)}</tbody></table>
+   ${kecSteps()}
+   ${K.orang||K.nota?`<h2>Maklumat lain</h2><table class="tight"><tbody>${r('Orang yang boleh membantu',K.orang)}${r('Nota',K.nota)}</tbody></table>`:''}
+   <p class="decl">Jika PIN dan kod pemulihan kedua-duanya tiada, data dalam pendrive tidak boleh dibuka oleh sesiapa. Gunakan salinan cetakan Fail rujukan waris jika ada.</p></div>`}}
+
+/* --- tugasan tambahan --- */
+function secTodo2(I){
+  if(!S||S.isSample)return;
+  if(PD.dir){
+    if(!PD.m&&!PD.mPend&&!S.set.mirAt)I('w','Tiada salinan cermin','Jika pendrive hilang atau rosak, tiada salinan kedua. Sediakan pendrive kedua sebagai cermin dan simpan di rumah.','<a class="btn sm" href="#data">Sediakan</a>');
+    else if(S.set.mirAt&&daysSince(S.set.mirAt)>30)I('w','Salinan cermin tidak dikemas kini sejak '+daysSince(S.set.mirAt)+' hari','Sambungkan pendrive cermin, kemudian tekan Selaraskan sekarang.','<a class="btn sm" href="#data">Buka</a>');
+    if(PD.fails>=3)I('r','Simpanan ke pendrive gagal '+PD.fails+' kali','Pendrive mungkin longgar atau rosak. Selaraskan salinan cermin dan pertimbangkan pendrive baharu.','<a class="btn sm" href="#data">Semak</a>');
+    if(S.set.pdSince&&daysSince(S.set.pdSince)>3*365)I('i','Pendrive digunakan sejak '+fmtD(S.set.pdSince),'Pendrive biasa boleh rosak selepas beberapa tahun. Salin folder SPKP ke pendrive baharu.','');
+  }
+  if(CK&&KS&&KS.r&&(S.set.drillAt||S.set.rcAt)&&daysSince(S.set.drillAt||S.set.rcAt)>182)I('i','Latihan pemulihan (6 bulan sekali)','Uji kod pemulihan daripada kertas simpanan supaya pasti ia masih betul.','<button class="btn sm" data-drill>Uji</button>');
+}
+
+/* --- bahagian tetapan tambahan --- */
+function secSection2(){
+  const K=S.set.kec||{},nm=S.nmap?Object.keys(S.nmap).length:0;
+  return`${PD.dir&&CK?`<h3 class="sech">Nama fail neutral</h3><p class="muted" style="margin-top:0">Fail bersulit disimpan sebagai <b>fail/7Q2K9X…enc</b>, jadi nama pemiutang, jenis tuntutan cukai dan nama dokumen tidak kelihatan dalam pendrive. Nama sebenar disimpan dalam data bersulit. Fail hanya boleh dicari dan dibuka melalui SPKP.</p>
+   <label class="row" style="flex-wrap:nowrap;align-items:flex-start"><input type="checkbox" class="chk" data-neutral ${S.set.neutral?'checked':''}> <span>Gunakan nama fail neutral${S.set.neutral?` (${nm} fail)`:''}</span></label>`:''}
+   <h3 class="sech">Privasi cetakan dan skrin</h3>
+   <label class="row" style="flex-wrap:nowrap;align-items:flex-start"><input type="checkbox" class="chk" data-setc="mask" ${S.set.mask!==false?'checked':''}> <span>Sembunyikan nombor panjang (akaun, IC, rujukan) dalam cetakan dan eksport; hanya 4 digit terakhir ditunjukkan</span></label>
+   <label class="row" style="margin-top:6px;flex-wrap:nowrap;align-items:flex-start"><input type="checkbox" class="chk" data-setc="awam" ${S.set.awam?'checked':''}> <span>Mod awam: sentiasa buka dengan angka tersembunyi, dan kunci serta-merta bila tetingkap disembunyikan</span></label>
+   ${CK&&KS&&KS.r?`<h3 class="sech">Latihan pemulihan</h3><p class="muted" style="margin-top:0">Uji kod pemulihan daripada kertas simpanan, 6 bulan sekali.${S.set.drillAt?` Ujian terakhir: <b>${esc(fmtD(S.set.drillAt))}</b>.`:''}</p><button class="btn" data-drill>Uji kod pemulihan</button>`:''}
+   ${PD.dir?`<h3 class="sech">Kesihatan pendrive</h3><ul class="list"><li><span>Digunakan sejak</span><b>${S.set.pdSince?esc(fmtD(S.set.pdSince)):'-'}</b></li><li><span>Simpanan gagal (sesi ini)</span><b class="${PD.fails?'neg':''}">${PD.fails||0}</b></li><li><span>Semakan baca semula</span><b class="${PD.vbad?'neg':''}">${PD.vbad?'Berbeza':PD.vchk?'OK':'Belum'}</b></li><li><span>Salinan cermin terakhir</span><b>${S.set.mirAt?esc(fmtD(S.set.mirAt)):'Tiada'}</b></li></ul>`:''}
+   <h3 class="sech">Arahan kecemasan untuk waris</h3><p class="muted" style="margin-top:0">Cetakan untuk keluarga: di mana pendrive dan kod pemulihan disimpan, dan cara membuka SPKP. PIN dan kod pemulihan <b>tidak</b> dicetak.</p>
+   <form id="kecForm" class="form"><label>Pendrive utama disimpan di<input name="utama" value="${esc(K.utama||'')}" placeholder="cth. Laci meja kerja di rumah"></label><label>Pendrive cermin disimpan di<input name="cermin" value="${esc(K.cermin||'')}"></label><label>Kertas kod pemulihan disimpan di<input name="kod" value="${esc(K.kod||'')}" placeholder="cth. Fail wasiat dalam almari"></label><label>Sandaran lain<input name="lain" value="${esc(K.lain||'')}"></label><label>Orang yang boleh membantu<input name="orang" value="${esc(K.orang||'')}"></label><label>Nota<input name="nota" value="${esc(K.nota||'')}"></label><div><button class="btn pri">Simpan &amp; cetak</button></div></form>`;
+}
+
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button,input[data-neutral]');if(!b||locked||!S)return;const d=b.dataset;
+  if(d.drill!==undefined){e.stopImmediatePropagation();return drillSheet()}
+  if(d.drillgo!==undefined){e.stopImmediatePropagation();return drillGo()}
+  if(d.neutral!==undefined){e.stopImmediatePropagation();e.preventDefault();
+    const on=!S.set.neutral;if(!await askOk(on?'Gunakan nama fail neutral?':'Pulihkan nama fail asal?',on?'Semua fail bersulit dalam pendrive akan dinamakan semula secara rawak dan dipindahkan ke folder <b>fail/</b>. Selaraskan salinan cermin selepas ini.':'Fail dalam folder <b>fail/</b> akan dikembalikan ke nama dan folder asal.',on?'Teruskan':'Pulihkan','Batal'))return render(true);
+    const n=on?await neutralOn():await neutralOff();render(true);return toastX((on?'Nama neutral digunakan pada ':'Nama asal dipulihkan untuk ')+n+' fail.')}
+},true);
+document.addEventListener('submit',async e=>{
+  const f=e.target;if(f.id!=='kecForm')return;e.preventDefault();e.stopImmediatePropagation();if(locked||!S)return;const F=new FormData(f);
+  S.set.kec={};['utama','cermin','kod','lain','orang','nota'].forEach(k=>{const v=String(F.get(k)||'').trim();if(v)S.set.kec[k]=v});commit(true);openDoc('kecemasan');
+},true);
+
+/* ---------- VERSI, ARKIB VERSI, ARKIB TAHUNAN, SEMAKAN JADUAL CUKAI ---------- */
+const APPVER='2026.12.10';
+const CHANGELOG=[
+  {v:'2026.12.10',d:'2026-12-10',t:['Nombor versi dan ringkasan "Apa yang baharu" selepas kemas kini','Versi lama disimpan automatik dalam arkib/versi dan boleh dipulihkan','Pakej arkib tahunan (laporan + Excel) yang boleh dibaca tanpa SPKP','Peringatan menyemak jadual pelepasan cukai setiap tahun','Nama fail neutral, topeng nombor akaun/IC, mod awam, latihan pemulihan','Arahan kecemasan untuk waris, peringatan salinan cermin dan kesihatan pendrive','Frasa laluan, kod pemulihan, sandaran bersulit, log keselamatan, semakan integriti, cap jari kod']}
+];
+const vcmp=(a,b)=>String(a||'').localeCompare(String(b||''),undefined,{numeric:true});
+
+/* --- versi lama dalam arkib/versi --- */
+const verRoot=()=>{try{if(location.protocol==='file:'){const n=decodeURIComponent(location.pathname.split('/').pop()||'');if(/\.html?$/i.test(n))return n}}catch(e){}return'Buka SPKP.html'};
+async function verArchive(){
+  if(!PD.dir||!S||PD.verDone)return;PD.verDone=1;
+  try{let nm=verRoot(),t=await fread(nm);if(!t&&nm!=='Buka SPKP.html'){nm='Buka SPKP.html';t=await fread(nm)}if(!t)return;
+    const v=(t.match(/const APPVER='([^']+)'/)||[0,'lama'])[1],h=(await sha(t)).slice(0,10),p=`arkib/versi/SPKP-${v}-${h}.html`;
+    S.set.vers=S.set.vers||[];if(S.set.vers.some(x=>x.f===p)&&await fexists(p))return;
+    await fwrite(p,t);S.set.vers=S.set.vers.filter(x=>x.f!==p);S.set.vers.push({f:p,v,at:todayD(),root:nm});
+    while(S.set.vers.length>5){const o=S.set.vers.shift();await fdel(o.f)}
+    slog('Salinan versi '+v+' disimpan dalam arkib/versi',true);save();if(UI.view==='data'&&!locked)render(true);
+  }catch(e){}
+}
+async function verRestore(i){
+  const x=(S.set.vers||[])[i];if(!x)return;
+  if(!await askOk('Pulihkan versi '+x.v+'?',`Fail <b>${esc(x.root||'Buka SPKP.html')}</b> dalam pendrive akan digantikan dengan versi ${esc(x.v)} (disimpan ${esc(fmtD(x.at))}). Versi semasa sudah ada salinan dalam arkib/versi. Data anda tidak berubah.`,'Pulihkan','Batal'))return;
+  try{const t=await fread(x.f);if(!t)throw 0;await fwrite(x.root||'Buka SPKP.html',t);slog('Versi '+x.v+' dipulihkan');toastX('Versi '+x.v+' dipulihkan. Tutup tab ini dan buka semula '+(x.root||'Buka SPKP.html')+'.',{long:true})}catch(e){toastX('Versi tidak dapat dipulihkan.')}
+}
+
+/* --- apa yang baharu --- */
+function whatsNew(force){
+  if(!S||!S.set)return;const seen=S.set.verSeen;
+  if(!seen&&!force){S.set.verSeen=APPVER;return}
+  const L=CHANGELOG.filter(c=>force||vcmp(c.v,seen)>0);if(!L.length){S.set.verSeen=APPVER;return}
+  S.set.verSeen=APPVER;save();
+  setTimeout(()=>{if(locked||document.querySelector('#rcBox'))return;sheet(`<div class="row" style="justify-content:space-between"><h3 style="margin:0">Apa yang baharu</h3><button class="btn sm" data-shclose aria-label="Tutup">×</button></div>
+   ${L.map(c=>`<h4 style="margin:14px 0 4px">Versi ${esc(c.v)} <span class="muted" style="font-weight:400">· ${esc(fmtD(c.d))}</span></h4><ul style="margin:0;padding-left:18px">${c.t.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`).join('')}
+   <p class="muted" style="margin-top:12px;font-size:13px">Cap jari kod: ${esc(FP.now||'-')}</p><div class="row" style="justify-content:flex-end"><button class="btn pri" data-shclose>OK</button></div>`)},700);
+}
+
+/* --- arkib tahunan --- */
+function arkYears(){const ys=new Set();(S.trx||[]).forEach(t=>ys.add(String(t.date).slice(0,4)));(S.pa&&S.pa.slip||[]).forEach(z=>ys.add(z.mk.slice(0,4)));try{const c=calc(sc());c.M.forEach(m=>{if(m.slice(0,4)<=todayD().slice(0,4))ys.add(m.slice(0,4))})}catch(e){}ys.add(todayD().slice(0,4));return[...ys].filter(y=>/^\d{4}$/.test(y)&&y<=todayD().slice(0,4)).sort().reverse()}
+async function arkBuild(y){
+  busy('Menyediakan arkib '+y+'…');
+  const sec=(h,t)=>`<div style="page-break-before:always"><p style="font:12px sans-serif;color:#666;margin:0 0 6px">Arkib tahunan ${y} · ${t}</p>${h}</div>`;
+  const parts=[];try{parts.push(sec(semakanPrint(y),'Laporan semakan kewangan'))}catch(e){}try{parts.push(sec(cukaiPrint(y),'Ringkasan cukai'))}catch(e){}try{if(S.pa&&S.pa.slip.some(z=>z.mk.startsWith(y)))parts.push(sec(gajiPrint(y),'Penyata gaji tahunan'))}catch(e){}
+  const cover=`<div class="doc"><h1 style="margin-top:0">Arkib Tahunan ${y}</h1><p>Sistem Pengurusan Kewangan Peribadi (SPKP). Dijana pada ${fmtD(todayD())}, versi ${APPVER}.</p><p>Fail ini boleh dibuka dengan mana-mana pelayar web tanpa SPKP. Data terperinci (transaksi, bayaran, slip gaji, tuntutan cukai, aset) ada dalam fail Excel <b>arkib-tahunan-${y}.xlsx</b> yang disimpan bersama.</p><ol>${['Laporan semakan kewangan','Ringkasan cukai','Penyata gaji tahunan'].slice(0,parts.length).map(x=>`<li>${x}</li>`).join('')}</ol></div>`;
+  const html=docFile({title:'Arkib Tahunan '+y,html:cover+parts.join('')});
+  await loadXLSX();const X=XLSX,wb=X.utils.book_new(),add=(n,rows)=>X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet(rows),n);
+  const ak=id=>(S.akaun.find(a=>a.id===id)||{}).name||'';const nw=nwNow();
+  add('Ringkasan',[['Arkib tahunan SPKP',y],['Dijana',todayD()],['Versi SPKP',APPVER],['Aset semasa (RM)',nw.aset],['Hutang semasa (RM)',nw.hutang],['Kekayaan bersih semasa (RM)',nw.bersih]]);
+  add('Transaksi',[['Tarikh','Keterangan','Akaun','Kategori','Jumlah (RM)','Rujukan'],...S.trx.filter(t=>String(t.date).startsWith(y)).sort((a,b)=>a.date<b.date?-1:1).map(t=>[t.date,t.desc||'',ak(t.acct),t.kat||'',+t.amt||0,t.ref||''])]);
+  const s=sc(),C=calc(s),B=[['Bulan','Item','Kategori','Dirancang (RM)','Dibayar','Jumlah sebenar (RM)','Tarikh bayar','Rujukan']];
+  C.M.forEach((mk,k)=>{if(!mk.startsWith(y))return;s.items.forEach(it=>{const v=(C.rows[it.id]||{vals:[]}).vals[k]||0,a=it.act[mk]||{};if(!v&&!a.paid)return;B.push([mk,it.name,it.cat||'',r2(v),a.paid?'Ya':'Tidak',a.amt!==undefined&&a.amt!==''?+a.amt:'',a.tarikh||'',a.ref||''])})});add('Bayaran',B);
+  const SL=[['Bulan','Pendapatan kasar','PCB','KWSP','PERKESO','Zakat','Jumlah potongan','Gaji bersih']];(S.pa&&S.pa.slip||[]).filter(z=>z.mk.startsWith(y)).sort((a,b)=>a.mk<b.mk?-1:1).forEach(z=>{const t=slipTot(z);SL.push([z.mk,r2(t.kasar),r2(t.pcb),r2(t.kwsp),r2(t.perkeso),r2(t.zakat),r2(t.pot),r2(t.kasar-t.pot)])});add('Slip gaji',SL);
+  try{const K=cxCalc(y),R=cxRel(y),rn=id=>(R.find(r=>r.id===id)||{nama:id}).nama;add('Tuntutan cukai',[['Pelepasan','Tarikh','Keterangan','Jumlah (RM)','Bukti'],...K.ents.map(e=>[rn(e.rel),e.date,e.ket||'',+e.amt||0,e.rec?(e.rec.path||e.rec.name||'Ada'):e.noRes?'Dikecualikan':'Tiada'])])}catch(e){}
+  add('Aset',[['Aset','Jenis','Nilai terkini (RM)'],...((S.lt&&S.lt.harta)||[]).map(h=>[h.nama||'',HJ[h.jenis]||h.jenis||'',(()=>{try{return hLast(h)}catch(e){return''}})()])]);
+  const xb=new Blob([X.write(wb,{type:'array',bookType:'xlsx'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),hb=new Blob([html],{type:'text/html'});
+  return{hb,xb};
+}
+async function arkMake(y){
+  let r;try{r=await arkBuild(y)}catch(e){busy(false);return toastX(e.message||'Arkib tidak dapat dijana.')}
+  const base=`arkib/tahunan/${y}/arkib-tahunan-${y}`,rec={at:todayD(),files:[]};
+  if(PD.dir){try{for(const[ext,b]of[['html',r.hb],['xlsx',r.xb]]){const p=base+'.'+ext+(CK?'.enc':'');if(CK)await pdResitWrite(p,b,CK);else await fwrite(p,b);rec.files.push(p)}}catch(e){busy(false);return toastX('Gagal menyimpan arkib ke pendrive.')}}
+  busy(false);S.set.arkY=S.set.arkY||{};S.set.arkY[y]=rec;slog('Arkib tahunan '+y+' dijana');commit(true);
+  try{window.open(URL.createObjectURL(r.hb),'_blank')}catch(e){}
+  if(!PD.dir){await saveFile(`arkib-tahunan-${y}.html`,r.hb,'text/html',true);if(await expGuard(`arkib-tahunan-${y}.xlsx`))await saveFile(`arkib-tahunan-${y}.xlsx`,r.xb,null,true)}
+  else toastX(`Arkib ${y} disimpan dalam ${base.replace(/\/[^/]+$/,'/')}${CK?' (bersulit)':''}. Laporan dibuka untuk dicetak atau disimpan sebagai PDF.`,{long:true});
+}
+async function arkOpen(y,ext){
+  const R=S.set.arkY&&S.set.arkY[y];const p=R&&R.files.find(f=>f.includes('.'+ext));if(!p)return;
+  try{const b=p.endsWith('.enc')?await pdResitRead(p,CK):await fget(p);if(!b)throw 0;
+    if(ext==='html')window.open(URL.createObjectURL(new Blob([await b.arrayBuffer()],{type:'text/html'})),'_blank');
+    else if(await expGuard(`arkib-tahunan-${y}.xlsx`))await saveFile(`arkib-tahunan-${y}.xlsx`,new Blob([await b.arrayBuffer()]),null,true)}catch(e){toastX('Fail arkib tidak dapat dibuka.')}
+}
+
+/* --- semakan jadual cukai tahunan --- */
+function relBanner(y){const ok=S.cukai.relOk&&S.cukai.relOk[y];
+  return ok?`<p class="pos" style="margin:4px 0 10px">Jadual YA ${esc(y)} disahkan sepadan dengan senarai LHDN pada ${esc(fmtD(ok))}.</p>`
+   :`<div class="alert" style="border-color:var(--warn)"><p style="margin:0 0 8px"><b>Jadual YA ${esc(y)} belum disahkan.</b> ${y==='2026'?'Jadual lalai disediakan oleh SPKP':'Jadual ini mungkin disalin daripada tahun sebelumnya'} dan mungkin tidak sama dengan senarai rasmi. Semak setiap had pelepasan dan kadar cukai dengan laman LHDN (hasil.gov.my), betulkan jika perlu, kemudian tandakan.</p><button class="btn sm pri" data-relok="${esc(y)}">Sudah disemak dengan LHDN</button></div>`}
+
+/* --- tugasan & tetapan --- */
+function verTodo(I){
+  if(!S||S.isSample)return;
+  if(UI.dataSize>3e6)I('i','Data semakin besar ('+(UI.dataSize/1e6).toFixed(1)+' MB)','Arkibkan transaksi tahun lama supaya simpanan ke pendrive kekal pantas. Data tidak dipadam dan boleh dipulihkan.','<button class="btn sm" data-ltsgo>Buka</button>');const Y=todayD().slice(0,4),m=+todayD().slice(5,7),py=String(Y-1);
+  if(S.cukai&&!(S.cukai.relOk&&S.cukai.relOk[Y]))I('w','Semak jadual pelepasan cukai YA '+Y,'Had pelepasan dan kadar cukai boleh berubah setiap tahun. Semak dengan LHDN dalam Cukai > Jadual.','<a class="btn sm" href="#cukai" data-cxgo="'+Y+'">Semak</a>');
+  if(m<=3&&!(S.set.arkY&&S.set.arkY[py])&&((S.trx||[]).some(t=>String(t.date).startsWith(py))||(S.pa&&S.pa.slip.some(z=>z.mk.startsWith(py)))))I('i','Jana pakej arkib tahunan '+py,'Laporan dan Excel yang boleh dibaca tanpa SPKP, untuk simpanan jangka panjang.','<button class="btn sm" data-arky="'+py+'">Jana</button>');
+}
+function verSection(){
+  const V=(S.set.vers||[]).slice().reverse(),A=S.set.arkY||{},ys=arkYears();
+  return`<h3 class="sech">Versi SPKP</h3><p class="muted" style="margin-top:0">Versi <b>${APPVER}</b> · cap jari <b>${esc(FP.now||'-')}</b>. <button class="btn sm" data-whatsnew>Apa yang baharu</button></p>
+   ${PD.dir?(V.length?`<p class="muted" style="margin:0 0 6px">Salinan versi dalam <b>arkib/versi/</b> (5 terkini). Pulihkan jika versi baharu bermasalah.</p><ul class="list">${V.map(x=>{const i=S.set.vers.indexOf(x);return`<li><span>Versi ${esc(x.v)} <span class="muted">· disimpan ${esc(fmtD(x.at))}</span></span>${x.v===APPVER&&i===S.set.vers.length-1?'<span class="chip">semasa</span>':`<button class="btn sm" data-verrest="${i}">Pulihkan</button>`}</li>`}).join('')}</ul>`:'<p class="muted">Salinan versi akan disimpan secara automatik dalam arkib/versi/.</p>'):'<p class="muted">Salinan versi automatik hanya dalam Mod Pendrive.</p>'}
+   <h3 class="sech">Pakej arkib tahunan</h3><p class="muted" style="margin-top:0">Laporan (HTML, boleh dicetak atau disimpan sebagai PDF) dan fail Excel untuk satu tahun, yang boleh dibaca tanpa SPKP walaupun 20 tahun lagi. ${PD.dir?`Disimpan dalam arkib/tahunan/${CK?' (bersulit; laporan juga dibuka untuk dicetak)':''}.`:'Dimuat turun ke komputer ini.'}</p>
+   <div class="row"><select class="inp" id="arkSel" aria-label="Tahun">${ys.map(y=>`<option>${y}</option>`).join('')}</select><button class="btn" data-arkgo>Jana arkib</button></div>
+   ${Object.keys(A).length?`<ul class="list">${Object.keys(A).sort().reverse().map(y=>`<li><span>${y} <span class="muted">· dijana ${esc(fmtD(A[y].at))}</span></span>${A[y].files&&A[y].files.length?`<span class="row"><button class="btn sm" data-arkopen="${y}|html">Laporan</button><button class="btn sm" data-arkopen="${y}|xlsx">Excel</button></span>`:'<span class="muted">dimuat turun</span>'}</li>`).join('')}</ul>`:''}`;
+}
+
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b||locked||!S)return;const d=b.dataset;
+  const mine=['verrest','whatsnew','arkgo','arky','arkopen','relok','ltsgo'].some(k=>d[k]!==undefined);if(!mine)return;e.stopImmediatePropagation();
+  if(d.ltsgo!==undefined){UI.lts='data';location.hash='jangka';return render()}
+  if(d.verrest!==undefined)return verRestore(+d.verrest);
+  if(d.whatsnew!==undefined)return whatsNew(true);
+  if(d.arkgo!==undefined){const y=($('#arkSel')||{}).value;if(y)return arkMake(y);return}
+  if(d.arky!==undefined)return arkMake(d.arky);
+  if(d.arkopen!==undefined){const[y,x]=d.arkopen.split('|');return arkOpen(y,x)}
+  if(d.relok!==undefined){S.cukai.relOk=S.cukai.relOk||{};S.cukai.relOk[d.relok]=todayD();slog('Jadual cukai YA '+d.relok+' disahkan disemak',true);commit(true);return toastX('Jadual YA '+d.relok+' ditanda sebagai disemak.')}
+},true);
+
 /* ---------- RENDER ---------- */
 const VIEWS={ringkasan:vRingkasan,pelan:vPelan,rekod:vRekod,transaksi:vTransaksi,analisis:vAnalisis,item:vItem,dokumen:vDokumen,strategi:vStrategi,senario:vSenario,cukai:vCukai,pa:vPA,jangka:vJangka,papan:vPapan,harian:vHarian,cari:vCari,data:vData};
 function render(keep){
   if(locked)return;
+  if(pwaGate())return;
   const gw=$('.gridwrap'),sl=gw?gw.scrollLeft:0,st=gw?gw.scrollTop:0,wy=scrollY,ae=document.activeElement,fk=keep&&ae&&ae.dataset?ae.dataset.k:null;
   ros.forEach(r=>r.disconnect());ros=[];
   $('#scSel').innerHTML=S.scen.map(s=>`<option value="${s.id}" ${s.id===sc().id?'selected':''}>${esc(s.name)}</option>`).join('');
@@ -3525,7 +3762,7 @@ document.addEventListener('click',async e=>{
   if(d.pdconn!==undefined){const h=PD.pending;try{if(h.requestPermission&&await h.requestPermission({mode:'readwrite'})!=='granted')throw 0;await h.getDirectoryHandle('data',{create:true});await pdOpen(h)}catch(x){showGate('conn',h,'Folder tidak dapat diakses. Pastikan pendrive dimasukkan, kemudian cuba lagi atau pilih folder.')}return}
   if(d.pdpick!==undefined){let h;try{h=await window.showDirectoryPicker({id:'pelanhutang',mode:'readwrite'})}catch(x){return}try{await pdOpen(await pdRoot(h))}catch(x){showGate(PD.pending?'conn':'welcome',PD.pending,'Folder tidak dapat digunakan. Cuba pilih semula.')}return}
   if(d.pdskip!==undefined){if(!PD.pending){try{localStorage.setItem('pelanHutang_nopd','1')}catch(x){}}PD.pending=null;locked=false;document.body.classList.remove('locked');return bootLocal()}
-  if(d.forgot!==undefined){if(UI.arm==='forgot'){UI.arm=null;IDB.clear().catch(()=>{});try{localStorage.removeItem(KEYE);localStorage.removeItem(KEY);localStorage.removeItem(FAILK)}catch(x){}slogQ('Data dipadam dan dimulakan semula dari skrin kunci');locked=false;CK=null;KS=null;document.body.classList.remove('locked');S=sample();migrate(S);snap();route()}else{UI.arm='forgot';showLock()}return}
+  if(d.forgot!==undefined){if(UI.arm==='forgot'){UI.arm=null;IDB.clear().catch(()=>{});lsDel(KEYE);lsDel(KEY);try{localStorage.removeItem(FAILK)}catch(x){}slogQ('Data dipadam dan dimulakan semula dari skrin kunci');locked=false;CK=null;KS=null;document.body.classList.remove('locked');S=sample();migrate(S);snap();route()}else{UI.arm='forgot';showLock()}return}
   if(locked)return;
   UI.delPending=Object.keys(d).some(k=>/del$/.test(k)&&!/^(tdel)$/.test(k)&&false)||Object.keys(d).some(k=>/del$/.test(k));const s=sc(),arm=k=>{if(UI.arm===k){UI.arm=null;UI.delPending=!/^(ro|bk|moff|pdtidy|pdoff|pinoff|cxreset|ar\d|sldup)/.test(k);return true}UI.arm=k;UI.delPending=false;render(true);return false};
   if(await xClick(b,d,s,arm))return;
@@ -3617,11 +3854,11 @@ document.addEventListener('click',async e=>{
     x.gajiStep=(x.gajiStep||[]).filter(g=>g.mk!==mk);x.gajiStep.push({id:uid(),mk,amt:a});return commit(true)}
   if(d.gsdel){const[sid,gid]=d.gsdel.split('|'),x=S.scen.find(z=>z.id===sid);x.gajiStep=x.gajiStep.filter(g=>g.id!==gid);return commit(true)}
   if(d.dl!==undefined){S.set.lastBak=Date.now();const txt=JSON.stringify(S,null,1);if(CK){slog('Sandaran bersulit dimuat turun',true);save();return saveFile('spkp-sandaran-'+todayD()+'.json',await encJSON(txt,CK),'application/json')}save();return saveFile('spkp-sandaran-'+todayD()+'.json',txt,'application/json')}
-  if(d.copy!==undefined){S.set.lastBak=Date.now();if(CK)slog('JSON bersulit disalin',true);save();const txt=CK?await encJSON(JSON.stringify(S),CK):JSON.stringify(S);$('#jtxt').value=txt;try{await navigator.clipboard.writeText(txt);toast('JSON sandaran disalin.')}catch(x){$('#jtxt').select();toast('Salin teks dalam kotak di bawah.')}return}
+  if(d.copy!==undefined){S.set.lastBak=Date.now();if(CK)slog('JSON bersulit disalin',true);save();const txt=CK?await encJSON(JSON.stringify(S),CK):JSON.stringify(S);$('#jtxt').value=txt;try{await navigator.clipboard.writeText(txt);clipClear();toast('JSON sandaran disalin. Papan klip dikosongkan selepas 60 saat.')}catch(x){$('#jtxt').select();toast('Salin teks dalam kotak di bawah.')}return}
   if(d.restore!==undefined)return restore($('#jtxt').value);
-  if(d.xexp!==undefined){try{await loadXLSX();const buf=XLSX.write(buildXlsx(S,XLSX),{type:'array',bookType:'xlsx'});return saveFile('spkp-'+todayD()+'.xlsx',new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))}catch(x){return toast(x.message||'Eksport gagal.')}}
+  if(d.xexp!==undefined){try{await loadXLSX();const buf=XLSX.write(maskWb(buildXlsx(S,XLSX)),{type:'array',bookType:'xlsx'});return saveFile('spkp-'+todayD()+'.xlsx',new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))}catch(x){return toast(x.message||'Eksport gagal.')}}
   if(d.lock!==undefined)return doLock('man');
-  if(d.pinoff!==undefined){if(arm('pinoff')){slog('PIN dibuang; data tidak lagi disulitkan',true);await resitRekey(CK,null);if(PD.dir){await pdRekey(CK,null);await secureUnfix(CK)}else await idbSnapCrypt(CK,null);CK=null;SALT=null;KS=null;S.set.rcAt='';try{localStorage.removeItem(KEYE)}catch(x){}save();render();toast('PIN dibuang. Data kini tidak disulitkan.')}return}
+  if(d.pinoff!==undefined){if(arm('pinoff')){if(PD.dir&&S.nmap&&Object.keys(S.nmap).length)await neutralOff();slog('PIN dibuang; data tidak lagi disulitkan',true);await resitRekey(CK,null);if(PD.dir){await pdRekey(CK,null);await secureUnfix(CK)}else await idbSnapCrypt(CK,null);CK=null;SALT=null;KS=null;S.set.rcAt='';lsDel(KEYE);save();render();toast('PIN dibuang. Data kini tidak disulitkan.')}return}
   if(d.install!==undefined&&INST){INST.prompt();INST=null;return}
   if(d.sample!==undefined){S=migrate(sample());UI.m=null;return commit()}
   if(d.wipe!==undefined){if(arm('wipe')){IDB.clear().catch(()=>{});const x=blankScen('Pelan saya');S=migrate({v:2,active:x.id,scen:[x],set:S.set});UI.m=null;UI.view='ringkasan';UI.edit=null;commit()}return}
@@ -3649,7 +3886,7 @@ document.addEventListener('submit',async e=>{
   if(f.id==='pinForm'){const p1=String(F.get('p1')||''),p2=String(F.get('p2')||''),v=pinCheck(p1);if(v)return toast(v);if(p1!==p2)return toast('PIN / frasa tidak sepadan.');
     busy('Menyulitkan data…');let rc='';
     try{SALT=crypto.getRandomValues(new Uint8Array(16));CK=await crypto.subtle.generateKey({name:'AES-GCM',length:256},true,['encrypt','decrypt']);KS={p:await slotMake(p1,/^\d+$/.test(p1)?'n':'t',CK)};rc=rcGen();KS.r=await slotMake(rcNorm(rc),'r',CK);S.set.rcAt=todayD();
-      if(PD.dir)await pdRekey(null,CK);await encWrite();localStorage.removeItem(KEY);await resitRekey(null,CK);let nn=0;if(PD.dir)nn=await secureFix({skipOut:!S.set.encOut});else await idbSnapCrypt(null,CK);slog('PIN ditetapkan ('+(/^\d+$/.test(p1)?'PIN nombor':'frasa laluan')+') dan kod pemulihan dijana',true);save();toast('Data, resit, dokumen dan sandaran kini disulitkan'+(nn?` (${nn} fail)`:'')+'.')}catch(x){CK=null;KS=null;rc='';toast('Gagal menyulitkan data.')}busy(false);render();if(rc)rcShow(rc);return}
+      if(PD.dir)await pdRekey(null,CK);await encWrite();lsDel(KEY);await resitRekey(null,CK);let nn=0;if(PD.dir)nn=await secureFix({skipOut:!S.set.encOut});else await idbSnapCrypt(null,CK);slog('PIN ditetapkan ('+(/^\d+$/.test(p1)?'PIN nombor':'frasa laluan')+') dan kod pemulihan dijana',true);save();toast('Data, resit, dokumen dan sandaran kini disulitkan'+(nn?` (${nn} fail)`:'')+'.')}catch(x){CK=null;KS=null;rc='';toast('Gagal menyulitkan data.')}busy(false);render();if(rc)rcShow(rc);return}
 });
 document.addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'&&!locked){const t=e.target;if(t.matches&&t.matches('input,textarea,select'))return;e.preventDefault();undo()}
