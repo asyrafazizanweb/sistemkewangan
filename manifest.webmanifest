@@ -1,0 +1,25 @@
+{
+  "name": "SPKP · Sistem Pengurusan Kewangan Peribadi",
+  "short_name": "SPKP",
+  "description": "Sistem Pengurusan Kewangan Peribadi: hutang, bayaran, transaksi dan dokumen, data kekal dalam peranti.",
+  "lang": "ms",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#00a862",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
