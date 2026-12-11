@@ -43,8 +43,10 @@ body.locked header,body.locked #banner{display:none}
 #pdBadge .chip{font-size:12px;padding:3px 10px}
 
 /* kad borang */
+.chip.pgc{background:var(--mist);color:var(--gd,#047857)}
+.grid tr.pgrow th,.grid tr.pgrow td{opacity:.6}
 a.btn{text-decoration:none}
-[hidden]{display:none!important}
+[hidden]{display:none!important}.btn.sm.xdx{padding:0 7px;min-height:24px;line-height:22px;font-size:13px;opacity:.55}.btn.sm.xdx:hover,.btn.sm.xdx:focus-visible{opacity:1}.nowrap{white-space:nowrap}
 .fmo{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:80;display:flex;align-items:flex-start;justify-content:center;padding:6vh 16px;overflow:auto;animation:fmf .15s ease}
 .fmc{background:var(--bg);color:inherit;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.25);width:min(720px,100%);max-height:88vh;display:flex;flex-direction:column}
 .fmh{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line)}.fmh h3{margin:0}
@@ -269,9 +271,9 @@ const CATS=['pendapatan','hutang','ansuran','bil','belanja','tabung'];
 const OUT=CATS.filter(c=>c!=='pendapatan');
 const CATN={pendapatan:'Pendapatan tambahan',hutang:'Hutang',ansuran:'Belanja ansuran',bil:'Bil & komitmen',belanja:'Belanja harian',tabung:'Simpanan & tabung'};
 const CATC={pendapatan:'var(--g)',hutang:'var(--c1)',ansuran:'var(--c2)',bil:'var(--c3)',belanja:'var(--c5)',tabung:'var(--c4)'};
-const KUMP=['KAD KREDIT','PINJAMAN','LAIN-LAIN','KOMITMEN BULANAN','BELANJA HARIAN','SIMPANAN'];
+const KUMP=['KAD KREDIT','PINJAMAN','LAIN-LAIN','KOMITMEN BULANAN','BELANJA HARIAN','SIMPANAN','POTONGAN GAJI'];
 const KMAP={'UOB':'KAD KREDIT','MAYBANK PETRONAS':'KAD KREDIT','MAYBANK SHOPEE':'KAD KREDIT','BANK RAKYAT':'PINJAMAN','CONSOLIDATE (TOLAK GAJI)':'PINJAMAN','SHOPEE PAYLATER':'LAIN-LAIN','SHOPEE PAY LATER':'LAIN-LAIN','GRAB':'LAIN-LAIN','HANTARAN FITRIAH':'LAIN-LAIN','PTPTN':'LAIN-LAIN'};
-function kumpOf(it){if(it.cat==='pendapatan')return'PENDAPATAN';if(it.kump)return it.kump;if(it.cat==='belanja')return'BELANJA HARIAN';const n=String(it.name).trim().toUpperCase();if(KMAP[n])return KMAP[n];
+function kumpOf(it){if(it.cat==='pendapatan')return'PENDAPATAN';if(it.pg)return'POTONGAN GAJI';if(it.kump)return it.kump;if(it.cat==='belanja')return'BELANJA HARIAN';const n=String(it.name).trim().toUpperCase();if(KMAP[n])return KMAP[n];
   if(it.cat==='hutang')return/KAD|CARD|CREDIT|KREDIT/.test(n)||it.fp?'KAD KREDIT':/PINJAMAN|LOAN|CONSOLIDATE/.test(n)?'PINJAMAN':'LAIN-LAIN';
   if(it.cat==='ansuran')return'LAIN-LAIN';if(it.cat==='bil')return'KOMITMEN BULANAN';return'SIMPANAN'}
 const isPaid=a=>!!(a&&(a.paid||a.tarikh));
@@ -312,8 +314,10 @@ function ruleVal(sc,it,mk){
 }
 function gajiAt(sc,mk){
   if(sc.gajiOv&&sc.gajiOv[mk]!==undefined)return +sc.gajiOv[mk];
-  let best=null;for(const st of sc.gajiStep||[])if(mkDiff(st.mk,mk)>=0&&(!best||mkDiff(best.mk,st.mk)>=0))best=st;
-  return best?+best.amt:(+sc.gaji||0);
+  let best=null;for(const st of sc.gajiStep||[])if(!st.kgt&&mkDiff(st.mk,mk)>=0&&(!best||mkDiff(best.mk,st.mk)>=0))best=st;
+  let g=best?+best.amt:(+sc.gaji||0);
+  for(const st of sc.gajiStep||[])if(st.kgt&&mkDiff(st.mk,mk)>=0&&(!best||mkDiff(best.mk,st.mk)>0))g+=+st.inc||0;
+  return r2(g);
 }
 function calc(sc){
   const n=Math.max(1,sc.months|0),M=[...Array(n)].map((_,i)=>mkAdd(sc.start,i));
@@ -326,8 +330,8 @@ function calc(sc){
       const o=it.ov[mk]!==undefined;let p=o?+it.ov[mk]:ruleVal(sc,it,mk);
       if(it.cat==='hutang'&&!o)p=Math.max(0,Math.min(p,r2(left)));
       const a=it.act[mk],ha=!!(a&&a.amt!==undefined),v=ha?+a.amt:p;
-      vals.push(v);plan.push(p);ovf.push(o);hasAct.push(ha);cum+=v;if(it.cat==='pendapatan')inc[i]+=v;else tot[i]+=v;(byCat[it.cat]||byCat.bil)[i]+=v;if(dsrOn(it))ds[i]+=v;
-      if(it.cat==='tabung')save[i]+=v;
+      vals.push(v);plan.push(p);ovf.push(o);hasAct.push(ha);cum+=v;const cash=!(it.pg&&it.cat!=='pendapatan');if(it.cat==='pendapatan')inc[i]+=v;else if(cash){tot[i]+=v;(byCat[it.cat]||byCat.bil)[i]+=v}if(dsrOn(it))ds[i]+=v;
+      if(it.cat==='tabung'&&cash)save[i]+=v;
       if(it.cat==='hutang'){left=r2(left-v);const st=it.penyata[mk];if(st!==undefined&&st!==null&&st!==''){adj.push(r2(+st-left));left=r2(st);stm.push(true)}else{adj.push(0);stm.push(false)}rem.push(left);debt[i]+=Math.max(0,left)}
     });
     let lang=null,est=false,never=false;
@@ -340,6 +344,8 @@ function calc(sc){
     }
     rows[it.id]={vals,plan,ovf,hasAct,rem,stm,adj,ia,cum:r2(cum),int:r2(int),lang,est,never,left};
   }
+  const sl=(sc.gajiStep||[]).find(x=>x.src==='slip'&&x.pot);
+  if(sl)M.forEach((mk,i)=>{if(mkDiff(sl.mk,mk)<=0||(sc.gajiOv&&sc.gajiOv[mk]!==undefined))return;let d=0;for(const[id,a]of Object.entries(sl.pot)){const r=rows[id];if(r)d+=(+a||0)-r.plan[i]}gaji[i]=r2(gaji[i]+d)});
   const income=M.map((_,i)=>r2(gaji[i]+inc[i])),baki=M.map((_,i)=>r2(income[i]-tot[i]));
   const hs=sc.items.filter(it=>it.cat==='hutang'&&it.baki>0);
   let free=null,freeEst=false,freeNever=false;
@@ -429,9 +435,10 @@ function buildXlsx(S,X){
     aoa.push(['BULAN','JUMLAH / SASARAN',...C.M.map(mkLbl),'BAKI / JUMLAH']);
     aoa.push(['GAJI','',...C.gaji]);
     const outRows=[],incRows=[],fx=[];
-    for(const cat of CATS){const its=s.items.filter(x=>x.cat===cat);if(!its.length)continue;aoa.push([CATN[cat].toUpperCase()]);
+    for(const cat of CATS){const its=s.items.filter(x=>x.cat===cat&&!(x.pg&&cat!=='pendapatan'));if(!its.length)continue;aoa.push([CATN[cat].toUpperCase()]);
       for(const it of its){aoa.push([it.name,cat==='hutang'?+it.baki:cat==='tabung'&&it.sasaran?+it.sasaran:'',...C.rows[it.id].vals.map(v=>v||'')]);const r=aoa.length;(cat==='pendapatan'?incRows:outRows).push(r);
         fx.push([r,n+2,cat==='hutang'?`B${r}-SUM(C${r}:${L}${r})`:`SUM(C${r}:${L}${r})`])}}
+    {const P=s.items.filter(x=>x.pg&&x.cat!=='pendapatan');if(P.length){aoa.push(['POTONGAN GAJI (sudah ditolak dalam gaji bersih, tidak dijumlahkan)']);for(const it of P)aoa.push([it.name,it.cat==='hutang'?+it.baki:'',...C.rows[it.id].vals.map(v=>v||'')])}}
     aoa.push([]);const first=outRows[0]||5,last=outRows[outRows.length-1]||5;
     const rJ=aoa.length+1,rB=rJ+1,rP=rJ+2;aoa.push(['JUMLAH KELUAR']);aoa.push(['BAKI']);aoa.push(['PERATUS GUNA PENDAPATAN']);
     const ws=X.utils.aoa_to_sheet(aoa);
@@ -497,9 +504,9 @@ function tidyPayment(it,mk){const a=it.act[mk];if(a&&!a.paid&&a.amt===undefined&
 /* s: senario; pa: S.pa; z: slip (sudah atau belum dalam pa.slip); o: {sync, payDay, adopt}
    Pulangkan {n, g, created, upd, ended, isLatest}. Mengubah s, pa.map, pa.jmap dan baris z. */
 function slipToPlan(z,s,isLatest){
-  const t=slipTot(z),g=r2(t.kasar-t.stat);if(!(t.kasar>0))return null;
+  const t=slipTot(z),g=t.bersih;if(!(t.kasar>0))return null;
   s.gajiOv=s.gajiOv||{};const C=calc(s);if(C.M.includes(z.mk))s.gajiOv[z.mk]=g;
-  if(isLatest&&!(t.lainp>0)){s.gajiStep=(s.gajiStep||[]).filter(x=>x.src!=='slip');s.gajiStep.push({mk:z.mk,amt:g,src:'slip'})}
+  if(isLatest&&!(t.lainp>0)){const pot={};z.rows.forEach(r=>{if(r.j==='pot'&&r.item&&r.item!=='__new')pot[r.item]=r2((pot[r.item]||0)+(+r.amt||0))});s.gajiStep=(s.gajiStep||[]).filter(x=>x.src!=='slip');s.gajiStep.push({mk:z.mk,amt:g,src:'slip',pot})}
   return g;
 }
 function postSlip(s,pa,z,o={}){
@@ -512,12 +519,19 @@ function postSlip(s,pa,z,o={}){
     const g=potGuess(r.label),it=newItem({name:prettyLbl(r.label),cat:g.cat,amt:r.amt,freq:'bulanan',mula:z.mk<s.start?'':z.mk,due:+o.payDay||25,pg:true,pgj:g.pgj,kump:g.kump,dsr:g.dsr,lnk:{t:'slip'}});s.items.push(it);r.item=it.id;R.created.push(it.name)});
   z.rows.forEach(r=>{const k=lblKey(r.label);if(!k)return;pa.jmap[k]=r.j;if(r.item)pa.map[k]=r.item;else if(r.j==='pot'&&pa.map[k])delete pa.map[k]});
   const by={};z.rows.filter(r=>r.item).forEach(r=>by[r.item]=r2((by[r.item]||0)+(+r.amt||0)));
+  for(const id of Object.keys(by)){const it=s.items.find(x=>x.id===id);if(it)it.pg=true}
   if(!s.closed[z.mk])for(const[id,amt]of Object.entries(by)){const it=s.items.find(x=>x.id===id);if(!it)continue;recordPayment(it,z.mk,{amt,tarikh:z.tarikh,ref:'Potongan gaji',src:'slip'});R.n++}
   if(!sync)return R;
   R.g=slipToPlan(z,s,isLatest);
   if(isLatest){
     for(const[id,amt]of Object.entries(by)){const it=s.items.find(x=>x.id===id);if(!it)continue;it.pg=true;if(it.tamat&&mkDiff(it.tamat,z.mk)>0&&it.lnk&&it.lnk.t==='slip')it.tamat='';if(it.freq==='bulanan'&&Math.abs((+it.amt||0)-amt)>0.005){it.amt=amt;R.upd.push(it.name)}}
     const prev=others.find(q=>q.mk===prevMk);
+    if(prev&&prevMk<z.mk){const pr={},cr={};prev.rows.filter(r=>r.j==='pot').forEach(r=>{const k=lblKey(r.label);pr[k]=r2((pr[k]||0)+(+r.amt||0))});z.rows.filter(r=>r.j==='pot').forEach(r=>{const k=lblKey(r.label);cr[k]=r2((cr[k]||0)+(+r.amt||0))});
+      const A=[],lb=k=>{const r=z.rows.find(x=>lblKey(x.label)===k)||prev.rows.find(x=>lblKey(x.label)===k);return r?r.label:k};
+      for(const k in cr){if(pr[k]===undefined)A.push('Potongan baharu: '+lb(k)+' RM'+cr[k].toFixed(2));else if(Math.abs(pr[k]-cr[k])>0.005)A.push(lb(k)+': RM'+pr[k].toFixed(2)+' → RM'+cr[k].toFixed(2))}
+      for(const k in pr)if(cr[k]===undefined)A.push('Potongan tiada lagi: '+lb(k));
+      const b0=slipTot(prev).bersih,b1=slipTot(z).bersih;if(b0-b1>50)A.push('Gaji bersih turun RM'+r2(b0-b1).toFixed(2)+' (RM'+b0.toFixed(2)+' → RM'+b1.toFixed(2)+')');
+      const same=z.alerts&&JSON.stringify(z.alerts)===JSON.stringify(A);R.alerts=A;z.alerts=A;z.alertsOk=!A.length||!!(same&&z.alertsOk)}
     if(prev&&prevMk<z.mk){const was=new Set(prev.rows.filter(r=>r.item).map(r=>r.item));for(const id of was){if(by[id])continue;const it=s.items.find(x=>x.id===id);if(it&&it.lnk&&it.lnk.t==='slip'&&!it.tamat){it.tamat=prevMk;R.ended.push(it.name)}}}
   }
   return R;
@@ -638,6 +652,36 @@ function linkSlipLabel(s,pa,key,itemId){
 /* Rekod semula bayaran untuk baris yang sudah dipautkan tetapi belum direkod. */
 function repostSlipPayments(s,pa){let n=0;for(const z of pa.slip){if(s.closed[z.mk])continue;const by={};z.rows.filter(r=>r.j==='pot'&&r.item).forEach(r=>by[r.item]=r2((by[r.item]||0)+(+r.amt||0)));
   for(const[id,amt]of Object.entries(by)){const it=s.items.find(x=>x.id===id);if(!it)continue;const a=it.act[z.mk];if(a&&(a.paid||a.amt!==undefined))continue;recordPayment(it,z.mk,{amt,tarikh:z.tarikh,ref:'Potongan gaji',src:'slip'});n++}}return n}
+
+/* Bayaran khas yang sudah termasuk dalam gaji bersih slip: kosongkan item pendapatan sekali bulan itu. */
+function khasInSlip(s,pa,z){const t=slipTot(z),out=[];if(!(t.lainp>0))return out;
+  for(const k of pa.khas||[]){if(!k.tarikh||k.tarikh.slice(0,7)!==z.mk||k.slip)continue;const it=s.items.find(x=>x.cat==='pendapatan'&&x.freq==='sekali'&&x.mula===z.mk&&x.name===k.nama);if(!it)continue;it.ov[z.mk]=0;k.slip=z.mk;out.push(k.nama)}
+  return out}
+/* Gaji bersih slip berbanding gaji yang masuk ke bank. */
+const GAJI_RE=/gaji|salary|payroll|janm|akauntan negara|ansp/i;
+function gajiBank(pa,trx,mk){const z=pa.slip.find(q=>q.mk===mk);if(!z)return null;const net=slipTot(z).bersih,T=trx.filter(t=>t.amt>0&&t.date.startsWith(mk)&&(t.kat==='Gaji'||GAJI_RE.test(t.desc||'')));
+  if(!T.length)return{net,bank:null,diff:null};const bank=r2(T.reduce((a,t)=>a+t.amt,0));return{net,bank,diff:r2(bank-net),ok:Math.abs(bank-net)<=1}}
+
+/* --- Padam dengan kemas: pulangkan kesan rekod pada pelan --- */
+/* Bayaran khas: buang item pendapatan sekali dan tarik balik agihan (ov) ke item / matlamat. */
+function khasRemove(s,k,goals){
+  const mk=String(k.tarikh||'').slice(0,7),out={inc:false,agih:0};goals=goals||[];
+  const inc=k.iid?s.items.find(x=>x.id===k.iid):s.items.find(x=>x.cat==='pendapatan'&&x.freq==='sekali'&&x.mula===mk&&x.name===k.nama&&Math.abs((+x.amt||0)-(+k.amt||0))<0.005);
+  if(inc){s.items=s.items.filter(x=>x!==inc);out.inc=true}
+  for(const a of k.agih||[]){const v=+a.v||0,m=a.mk||mk,nm=String(a.t||'').replace(/^[^:]+:\s*/,'');
+    let g=a.g?goals.find(z=>z.id===a.g):null;if(!g&&!a.id&&/^Matlamat:/.test(a.t||''))g=goals.find(z=>z.nama===nm&&!(z.items||[]).length)||null;
+    if(g){g.ada=r2(Math.max(0,(+g.ada||0)-v));out.agih++;continue}
+    const it=a.id?s.items.find(x=>x.id===a.id):s.items.find(x=>x.name===nm&&x.ov&&x.ov[m]!==undefined);
+    if(!it||!it.ov||it.ov[m]===undefined)continue;
+    const nv=r2(+it.ov[m]-v);if(a.had===false&&Math.abs(nv-(+a.b||0))<0.005)delete it.ov[m];else it.ov[m]=nv;out.agih++}
+  return out}
+/* Slip dipadam: batalkan bayaran bersumber slip bulan itu, gaji bersih bulan itu dan langkah gaji slip. */
+function unpostSlip(s,pa,z){const out={pay:0,gaji:false,step:false};
+  for(const it of s.items){const a=it.act&&it.act[z.mk];if(a&&a.src==='slip'){unrecordPayment(it,z.mk,'slip');out.pay++}}
+  const net=slipTot(z).bersih;if(s.gajiOv&&s.gajiOv[z.mk]!==undefined&&Math.abs(+s.gajiOv[z.mk]-net)<0.005){delete s.gajiOv[z.mk];out.gaji=true}
+  const st=(s.gajiStep||[]).find(x=>x.src==='slip'&&x.mk===z.mk);
+  if(st){s.gajiStep=s.gajiStep.filter(x=>x!==st);out.step=true;const rest=pa.slip.filter(q=>q.id!==z.id).sort((a,b)=>a.mk<b.mk?1:-1);if(rest[0])slipToPlan(rest[0],s,true)}
+  return out}
 
 /*C2-END*/
 /*CORE-END*/
@@ -973,7 +1017,7 @@ function vRingkasan(){
   const dsr=dsrOf(s,C,i),[dB,dC]=dsrBand(dsr);
   const tmk=today(),ti=C.M.indexOf(tmk),td=todayD();
   const sus=S.log.filter(l=>l.susulan&&dayDiff(td,l.susulan)<=7);
-  const warn=ti<0?[]:s.items.filter(it=>it.cat!=='pendapatan').map(it=>({it,p:C.rows[it.id].plan[ti],st:payStat(it,tmk,C.rows[it.id].plan[ti],td)})).filter(x=>x.st.k==='tertunggak'||x.st.k==='hampir');
+  const warn=ti<0?[]:s.items.filter(it=>it.cat!=='pendapatan'&&!it.pg).map(it=>({it,p:C.rows[it.id].plan[ti],st:payStat(it,tmk,C.rows[it.id].plan[ti],td)})).filter(x=>x.st.k==='tertunggak'||x.st.k==='hampir');
   // garis masa
   let endIdx=C.n-1;hs.forEach(it=>{const r=C.rows[it.id];if(r.lang)endIdx=Math.max(endIdx,Math.min(mkDiff(C.M[0],r.lang),C.n-1+180))});
   const span=endIdx+1,posNow=Math.min(100,(i+.5)/span*100);
@@ -1113,7 +1157,7 @@ function vPelan(){
     const i=clampIdx(C),mk=C.M[i];
     let h=head+`<div class="row">${monthSel(C,i,'mP')}</div></div><p class="muted">Ubah jumlah untuk ${mkLbl(mk)}. Kosongkan untuk kembali ke nilai automatik.</p>
      <div class="mv"><b>${gajiLbl()}</b><input class="inp" data-k="g|${mk}" value="${C.gaji[i]}" inputmode="decimal" aria-label="Gaji"></div>`;
-    for(const cat of CATS){const its=s.items.filter(x=>x.cat===cat);if(!its.length)continue;h+=`<div class="mv"><h3>${CATN[cat]}</h3></div>`;
+    for(const cat of [...CATS,'_pg']){const its=cat==='_pg'?s.items.filter(x=>x.pg&&x.cat!=='pendapatan'):s.items.filter(x=>x.cat===cat&&!(x.pg&&cat!=='pendapatan'));if(!its.length)continue;h+=cat==='_pg'?`<div class="mv"><h3>Potongan gaji</h3><span class="muted">Sudah ditolak dalam gaji bersih</span></div>`:`<div class="mv"><h3>${CATN[cat]}</h3></div>`;
       for(const it of its){const r=C.rows[it.id];h+=`<div class="mv"><div><button class="lnk" data-edit="${it.id}">${esc(it.name)}</button>${cat==='hutang'&&it.baki?`<br><span class="muted">Baki selepas: ${RM(Math.max(0,r.rem[i]))}</span>`:''}${r.hasAct[i]?`<br><span class="muted">Sebenar: ${RM(r.vals[i])}</span>`:''}</div><input class="inp" data-k="i|${it.id}|${mk}" value="${r.plan[i]?r2(r.plan[i]):''}" inputmode="decimal" aria-label="${esc(it.name)}"></div>`}}
     return h+`<div class="stats" style="margin-top:12px"><div><span class="muted">Jumlah keluar</span><b>${RM(C.tot[i])}</b></div><div><span class="muted">Baki</span><b class="${C.baki[i]<0?'neg':'pos'}">${RM(C.baki[i])}</b></div><div><span class="muted">Baki hutang</span><b>${RM(C.debt[i])}</b></div><div><span class="muted">Bebas hutang</span><b>${freeTxt(C)}</b></div></div></div>`;
   }
@@ -1124,15 +1168,16 @@ function vPelan(){
    <span class="muted">Berbelang = diisi manual · garis hijau = dibayar · garis kuning = jumlah sebenar berbeza. Klik nama item untuk ubah tetapan.</span></div>
    <div class="gridwrap"><table class="grid"><thead><tr><th class="stick">Item</th>${C.M.map(mk=>`<th class="${mk===tm?'now':''}">${mkShort(mk)}</th>`).join('')}<th style="text-align:left">Ringkasan</th></tr></thead><tbody>
    <tr><th class="stick">${gajiLbl()}</th>${C.M.map((mk,i)=>cell('g|'+mk,C.gaji[i],s.gajiOv[mk]!==undefined)).join('')}<td class="sum">${RM(C.gaji.reduce((a,b)=>a+b,0))}</td></tr>`;
-  for(const cat of CATS){
-    const its=s.items.filter(x=>x.cat===cat);if(!its.length)continue;
-    h+=`<tr class="sec"><th class="stick">${CATN[cat]}</th><td colspan="${C.n+1}"></td></tr>`;
+  const PGI=s.items.filter(x=>x.pg&&x.cat!=='pendapatan');
+  for(const cat of [...CATS,'_pg']){
+    const its=cat==='_pg'?PGI:s.items.filter(x=>x.cat===cat&&!(x.pg&&cat!=='pendapatan'));if(!its.length)continue;
+    h+=cat==='_pg'?`<tr class="sec pgsec"><th class="stick">Potongan gaji</th><td colspan="${C.n+1}" class="muted" style="text-align:left">Sudah ditolak dalam gaji bersih; tidak dikira dalam jumlah keluar</td></tr>`:`<tr class="sec"><th class="stick">${CATN[cat]}</th><td colspan="${C.n+1}"></td></tr>`;
     for(const it of its){
       const r=C.rows[it.id];
-      const sum=cat==='hutang'?`${it.baki?'Baki '+RM(Math.max(0,r.left)):'Tiada baki'}${r.int?` · faedah ${RM(r.int)}`:''}<br>${langTxt(r)}`:cat==='tabung'?`${RM(r.cum)}${it.sasaran?' / '+RM(it.sasaran):''}`:RM(r.cum);
-      h+=`<tr><th class="stick"><button class="lnk" data-edit="${it.id}">${esc(it.name)}</button></th>${C.M.map((mk,i)=>{const a=it.act[mk],d=r.hasAct[i]&&Math.abs(r.vals[i]-r.plan[i])>0.004;
+      const ic=cat==='_pg'?it.cat:cat;const sum=ic==='hutang'?`${it.baki?'Baki '+RM(Math.max(0,r.left)):'Tiada baki'}${r.int?` · faedah ${RM(r.int)}`:''}<br>${langTxt(r)}`:ic==='tabung'?`${RM(r.cum)}${it.sasaran?' / '+RM(it.sasaran):''}`:RM(r.cum);
+      h+=`<tr class="${cat==='_pg'?'pgrow':''}"><th class="stick"><button class="lnk" data-edit="${it.id}">${esc(it.name)}</button></th>${C.M.map((mk,i)=>{const a=it.act[mk],d=r.hasAct[i]&&Math.abs(r.vals[i]-r.plan[i])>0.004;
         return cell('i|'+it.id+'|'+mk,r.plan[i],r.ovf[i],d?'diff':isPaid(a)?'paid':'',d?'Sebenar '+RM(r.vals[i]):'')}).join('')}<td class="sum">${sum}</td></tr>`;
-      if(UI.showRem&&cat==='hutang')h+=`<tr class="rem"><th class="stick">↳ baki</th>${r.rem.map((x,i)=>`<td class="${r.stm[i]?'st':''}" ${r.stm[i]?'title="Ikut baki penyata"':''}>${x>0.005?Math.round(x).toLocaleString('ms-MY'):'✓'}</td>`).join('')}<td></td></tr>`;
+      if(UI.showRem&&ic==='hutang')h+=`<tr class="rem"><th class="stick">↳ baki</th>${r.rem.map((x,i)=>`<td class="${r.stm[i]?'st':''}" ${r.stm[i]?'title="Ikut baki penyata"':''}>${x>0.005?Math.round(x).toLocaleString('ms-MY'):'✓'}</td>`).join('')}<td></td></tr>`;
     }
   }
   if(C.inc.some(v=>v))h+=`<tr class="tot"><th class="stick">Jumlah pendapatan</th>${C.income.map(v=>`<td>${r2(v).toLocaleString('ms-MY')}</td>`).join('')}<td class="sum">${RM(C.income.reduce((a,b)=>a+b,0))}</td></tr>`;
@@ -1155,7 +1200,7 @@ function jadual(s,C,i,o){
     const rows=s.items.filter(it=>kumpOf(it)===k).map(it=>{const a=it.act[mk]||{},plan=C.rows[it.id].plan[i],paid=isPaid(a),amt=a.amt!==undefined?+a.amt:(paid?plan:null);return{it,a,plan,paid,amt}})
       .filter(x=>!o.hide||x.plan||x.paid||x.amt!==null);
     if(!rows.length)continue;
-    rows.forEach(x=>{tp+=x.plan;if(x.plan)np++;if(x.paid){tb+=x.amt||0;nb++}});
+    if(k!=='POTONGAN GAJI')rows.forEach(x=>{tp+=x.plan;if(x.plan)np++;if(x.paid){tb+=x.amt||0;nb++}});
     secs.push({k,rows});
   }
   return{mk,secs,tp:r2(tp),tb:r2(tb),np,nb};
@@ -1307,6 +1352,7 @@ function itemForm(it){
    <label>Mula bulan<input type="month" name="mula" value="${it.mula||''}" placeholder="${s.start}"></label>
    <label>Tamat bulan (pilihan)<input type="month" name="tamat" value="${it.tamat||''}"></label>
    <label>Kadar faedah setahun %<input name="kadar" inputmode="decimal" value="${it.kadar||''}"></label>
+   <label class="ck" style="grid-column:1/-1"><input type="checkbox" class="chk" name="pg" ${it.pg?'checked':''}> Ditolak dalam slip gaji (potongan gaji: dijejak dalam Rekod bayaran dan baki hutang, tetapi tidak dikira dalam jumlah keluar kerana gaji bersih sudah ditolak)</label>
    <label>Kumpulan dalam jadual pembayaran<select name="kump"><option value="">Automatik (${kumpOf(Object.assign({},it,{kump:''}))})</option>${KUMP.map(k=>`<option value="${k}" ${it.kump===k?'selected':''}>${k}</option>`).join('')}</select></label>
    <label>Tarikh akhir bayaran (hari bulan 1–31)<input name="due" inputmode="numeric" value="${it.due||''}" placeholder="cth. 15"></label>
    <label>Kira dalam nisbah DSR<select name="dsr"><option value="" ${!it.dsr?'selected':''}>Automatik (hutang & ansuran)</option><option value="y" ${it.dsr==='y'?'selected':''}>Ya (cth. pinjaman kereta)</option><option value="n" ${it.dsr==='n'?'selected':''}>Tidak</option></select></label>
@@ -1323,7 +1369,7 @@ function vItem(){
     const nov=Object.keys(it.ov).length;return b+(it.freq==='manual'?'Isi manual':`${RM(it.amt)} · ${FREQ[it.freq].toLowerCase()}${it.mula?' dari '+mkLbl(it.mula):''}${it.tamat?' hingga '+mkLbl(it.tamat):''}`)+(nov?` · ${nov} sel manual`:'')};
   return`<div class="wrap"><div class="tools"><button class="btn pri" data-new>+ Tambah item</button><span class="muted">Susun semula dengan ↑ ↓. Item yang dipadam hilang dari senario ini sahaja.</span></div>
   ${ed?itemForm(ed):''}
-  <div class="two">${CATS.map(cat=>{const its=s.items.filter(x=>x.cat===cat);return`<div><h2>${CATN[cat]} <span class="muted">(${its.length})</span></h2><div class="ilist">${its.map(it=>`<div class="it"><div><b>${esc(it.name)}</b> ${lnkChip(it)}${it.pg&&!it.lnk?'<span class="chip">Tolak gaji</span>':''}<br><span class="muted">${desc(it)}</span></div>
+  <div class="two">${CATS.map(cat=>{const its=s.items.filter(x=>x.cat===cat);return`<div><h2>${CATN[cat]} <span class="muted">(${its.length})</span></h2><div class="ilist">${its.map(it=>`<div class="it"><div><b>${esc(it.name)}</b> ${lnkChip(it)}${it.cat==='pendapatan'?'':it.pg?'<span class="chip pgc" title="Sudah ditolak dalam slip gaji; tidak dikira dalam jumlah keluar">Ditolak dalam slip gaji</span>':'<span class="chip muted" title="Dibayar sendiri daripada gaji bersih">Bayar sendiri</span>'}<br><span class="muted">${desc(it)}</span></div>
    <div class="row">${it.cat!=='pendapatan'?`<label class="row muted" style="font-size:13px;gap:4px">Akhir<input class="inp" data-due="${it.id}" value="${it.due||''}" placeholder="hb" inputmode="numeric" style="width:58px;min-height:36px" aria-label="Tarikh akhir bayaran ${esc(it.name)}"></label>`:''}<button class="btn sm" data-edit="${it.id}">Ubah</button><button class="btn sm" data-up="${it.id}" aria-label="Naik">↑</button><button class="btn sm" data-dn="${it.id}" aria-label="Turun">↓</button><button class="btn sm dng" data-del="${it.id}">${UI.arm==='d'+it.id?'Pasti padam?':'Padam'}</button></div></div>`).join('')||'<p class="muted">Tiada.</p>'}</div></div>`}).join('')}</div>
   <div class="sect"><h2>Aset</h2><p class="muted">Untuk penyata kedudukan kewangan: nilai semasa ASB, Tabung Haji, KWSP, emas, simpanan bank dan lain-lain. Tabung dalam pelan dikira secara automatik.</p>
    <div class="ilist">${(s.aset||[]).map(a=>`<div class="it" style="grid-template-columns:minmax(0,1fr) 150px auto"><input class="inp" data-as="name|${a.id}" value="${esc(a.name)}" aria-label="Nama aset"><input class="inp" data-as="nilai|${a.id}" inputmode="decimal" value="${a.nilai||''}" style="text-align:right" aria-label="Nilai RM"><button class="btn sm dng" data-asdel="${a.id}">Padam</button></div>`).join('')||'<p class="muted">Belum ada aset.</p>'}</div>
@@ -1394,7 +1440,7 @@ function vSenario(){
   return`<div class="wrap"><div class="tools"><button class="btn pri" data-newsc>+ Senario kosong</button><span class="muted">Salin senario untuk cuba "bagaimana jika" tanpa mengubah pelan asal.</span></div>
   <div class="two">${all.map(({s})=>`<div class="card"><div class="form" style="margin-top:0">
    <label>Nama senario<input data-sf="name|${s.id}" value="${esc(s.name)}"></label><label>Bulan mula<input type="month" data-sf="start|${s.id}" value="${s.start}"></label>
-   <label>Bilangan bulan<input data-sf="months|${s.id}" inputmode="numeric" value="${s.months}"></label><label>Gaji asas sebulan (RM, selepas KWSP & PCB)<input data-sf="gaji|${s.id}" inputmode="decimal" value="${s.gaji}"></label><label>Gaji kasar (untuk DSR, pilihan)<input data-sf="gajiKasar|${s.id}" inputmode="decimal" value="${s.gajiKasar||''}"></label></div>
+   <label>Bilangan bulan<input data-sf="months|${s.id}" inputmode="numeric" value="${s.months}"></label><label>Gaji bersih sebulan (RM)<input data-sf="gaji|${s.id}" inputmode="decimal" value="${s.gaji}"></label><label>Gaji kasar (untuk DSR, pilihan)<input data-sf="gajiKasar|${s.id}" inputmode="decimal" value="${s.gajiKasar||''}"></label></div>
    <h3>Perubahan gaji ikut tarikh</h3><p class="muted" style="margin-top:0">Kenaikan tahunan atau potongan baharu. Berkuat kuasa mulai bulan itu (kecuali sel gaji yang diubah manual dalam grid).</p>
    <div class="row" style="margin-bottom:8px">${(s.gajiStep||[]).slice().sort((a,b)=>mkDiff(b.mk,a.mk)).map(g=>`<span class="chip" style="font-size:13px;padding:4px 10px">Mulai ${mkLbl(g.mk)}: ${RM(g.amt)} <button class="lnk" style="padding:0 0 0 6px" data-gsdel="${s.id}|${g.id}" aria-label="Padam">✕</button></span>`).join('')||'<span class="muted">Tiada.</span>'}</div>
    <div class="row"><input class="inp" type="month" id="gsm-${s.id}" aria-label="Mulai bulan" value="${mkAdd(today(),1)}"><input class="inp" id="gsa-${s.id}" inputmode="decimal" placeholder="Gaji baharu" style="width:130px" aria-label="Gaji baharu"><button class="btn sm" data-gsadd="${s.id}">Tambah</button></div>
@@ -1969,6 +2015,7 @@ function cxSam(y){return S.trx.filter(t=>t.date.startsWith(y+'-')&&t.amt>0&&t.ka
 function cxCalc(y,o){
   o=o||{};const Y=cxYa(y),R=cxRel(y),band=cxBand(y),ss=typeof slipSum==='function'?slipSum(y):{n:0},ea=Object.assign({},Y.ea||{});let eaSrc='ea';
   if(ss.n&&!(+ea.gaji)){eaSrc='slip';ea.gaji=ss.kasar;['kwsp','perkeso','zakat'].forEach(k=>{if(ea[k]===undefined||ea[k]===null||ea[k]==='')ea[k]=ss[k]})}
+  else if(ss.n&&ss.zakat&&(ea.zakat===undefined||ea.zakat===null||ea.zakat===''))ea.zakat=ss.zakat;
   const pcbM=Object.values(Y.pcbM||{}).reduce((a,v)=>a+(+v||0),0),pcb=r2(+ea.pcb||pcbM);
   const gaji=r2((+ea.gaji||0)+(+ea.elaun||0)+(+ea.lain||0));
   const samL=cxSam(y).filter(t=>!t.cxNo),sam=r2(samL.reduce((a,t)=>a+t.amt,0)+(+Y.samManual||0));
@@ -2032,7 +2079,7 @@ function relSel(y,cur,attr,none){return`<select class="inp" style="width:100%;ma
 function vCukai(){
   const y=cxY(),K=cxCalc(y),sub=UI.cxs||'ringkasan',years=[...new Set([String(new Date().getFullYear()-1),String(new Date().getFullYear()),...Object.keys(S.cukai.ya),y])].sort();
   const head=`<div class="row" style="justify-content:space-between;margin-top:20px"><div><h2 style="margin:0">Cukai pendapatan LHDN</h2><p class="muted" style="margin:2px 0 0">Pelepasan ${tip('pelepasan')} · rebat ${tip('rebat')} · PCB ${tip('PCB')}. Persediaan e-Filing Borang BE. Pendapatan tahun ${y} difailkan pada ${+y+1}. Anggaran sahaja; angka rasmi daripada MyTax.</p></div>
-   <label class="row muted">Tahun taksiran <select class="inp" id="cxYsel">${years.map(v=>`<option ${v===y?'selected':''}>${v}</option>`).join('')}</select></label></div>
+   <label class="row muted">Tahun taksiran <select class="inp" id="cxYsel">${years.map(v=>`<option ${v===y?'selected':''}>${v}</option>`).join('')}</select>${S.cukai.ya[y]?XD('cxya',y,'','Kosongkan '+y):''}</label></div>
    <div class="row" style="margin:14px 0 6px">${cxSeg()}</div>
    <div class="prints" style="margin-top:6px"><span class="muted" style="align-self:center">Cetakan:</span><button class="btn sm" data-doc="cukai">Ringkasan e-Filing BE</button><button class="btn sm" data-doc="audit">Pakej audit</button><button class="btn sm" data-cxcsv>Eksport tuntutan (.csv)</button><button class="btn sm" data-cxics>Peringatan cukai (.ics)</button></div>`;
   const body={ringkasan:cxVRingkasan,tuntutan:cxVTuntutan,pendapatan:cxVPendapatan,tanggungan:cxVTanggungan,jadual:cxVJadual,selepas:cxVSelepas}[sub]||cxVRingkasan;
@@ -2283,13 +2330,13 @@ function ltVKekayaan(){
    <h2>Daftar aset</h2><p class="muted">Kemas kini nilai sekali setahun atau setiap suku tahun, dan lampirkan penyata sebagai bukti.</p>
    ${H.length?`<div class="ilist">${H.map(h=>`<div class="it"><div><b>${esc(h.nama)}</b><br><span class="muted">${HJ[h.jenis]||h.jenis}${h.penama?' · penama: '+esc(h.penama):' · <span class="neg">tiada penama</span>'}</span>${(h.recs||[]).length?`<br>${h.recs.map(r=>`<button class="btn sm" data-hrv="${h.id}|${r.id}">Penyata ${esc(fmtD(r.d)||r.name)}</button>`).join(' ')}`:''}</div>
     <div style="text-align:right"><b>${RM(hLast(h))}</b><br><span class="muted">${fmtD(hLastD(h))}</span></div>
-    <div class="row" style="grid-column:1/-1"><input class="inp" style="width:130px" inputmode="decimal" id="hv-${h.id}" placeholder="Nilai baharu" aria-label="Nilai baharu ${esc(h.nama)}"><input type="date" class="inp" style="width:170px" id="hd-${h.id}" value="${todayD()}" aria-label="Tarikh nilai"><button class="btn sm" data-hupd="${h.id}">Simpan nilai</button><button class="btn sm" data-hfile="${h.id}">Lampir penyata</button><button class="btn sm dng" data-hdel="${h.id}">${UI.arm==='h'+h.id?'Pasti?':'Padam'}</button></div></div>`).join('')}</div>`:emptyBox('Belum ada aset','Tambah KWSP, ASB, Tabung Haji dan simpanan supaya kekayaan bersih dapat dijejak setiap bulan.')}
+    <div class="row" style="grid-column:1/-1"><input class="inp" style="width:130px" inputmode="decimal" id="hv-${h.id}" placeholder="Nilai baharu" aria-label="Nilai baharu ${esc(h.nama)}"><input type="date" class="inp" style="width:170px" id="hd-${h.id}" value="${todayD()}" aria-label="Tarikh nilai"><button class="btn sm" data-hupd="${h.id}">Simpan nilai</button><button class="btn sm" data-hfile="${h.id}">Lampir penyata</button>${(h.nilai||[]).length>1?`<details style="width:100%"><summary class="muted">Sejarah nilai (${h.nilai.length})</summary><ul class="list">${h.nilai.slice().sort((a,b)=>a.d<b.d?1:-1).map(v=>`<li><span>${fmtD(v.d)}</span><span class="row"><b>${RM(+v.v)}</b>${XD('nilai',h.id,v.d,'×')}</span></li>`).join('')}</ul></details>`:''}<button class="btn sm dng" data-hdel="${h.id}">${UI.arm==='h'+h.id?'Pasti?':'Padam'}</button></div></div>`).join('')}</div>`:emptyBox('Belum ada aset','Tambah KWSP, ASB, Tabung Haji dan simpanan supaya kekayaan bersih dapat dijejak setiap bulan.')}
    <form id="hForm" class="form"><label>Nama aset<input name="nama" required placeholder="cth. ASB, KWSP Akaun 1"></label><label>Jenis<select name="jenis">${Object.entries(HJ).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label><label>Nilai (RM)<input name="v" inputmode="decimal" required></label><label>Tarikh nilai<input type="date" name="d" value="${todayD()}"></label><label>Penama<input name="penama"></label><div><button class="btn pri">Tambah aset</button></div></form>
    ${s.aset&&s.aset.length&&!H.length?`<button class="btn sm" data-himp>Salin ${s.aset.length} aset daripada senario</button>`:''}
    <input type="file" id="hFileIn" accept=".pdf,image/*" hidden>
   </div><div>
    <h2>Kekayaan bersih tahun ke tahun</h2><p class="muted">Direkod secara automatik sebulan sekali apabila tab ini dibuka. Nilai terakhir setiap tahun dipaparkan.</p>
-   ${ys.length?`${ys.map(z=>`<div class="meter"><div class="lab"><span><b>${z.d.slice(0,4)}</b> <span class="muted">${fmtD(z.d)}</span></span><span class="${z.aset-z.hutang<0?'neg':''}">${RM(z.aset-z.hutang)}</span></div><div class="bar"><i style="width:${(z.aset/mx*100).toFixed(1)}%"></i></div><div class="bar"><i style="width:${(z.hutang/mx*100).toFixed(1)}%;background:var(--c1)"></i></div></div>`).join('')}<div class="legend"><span style="--c:var(--g)">Aset</span><span style="--c:var(--c1)">Hutang</span></div>
+   ${ys.length?`${ys.map(z=>`<div class="meter"><div class="lab"><span><b>${z.d.slice(0,4)}</b> <span class="muted">${fmtD(z.d)}</span></span><span class="row"><span class="${z.aset-z.hutang<0?'neg':''}">${RM(z.aset-z.hutang)}</span>${XD('nw',z.d,'','×')}</span></div><div class="bar"><i style="width:${(z.aset/mx*100).toFixed(1)}%"></i></div><div class="bar"><i style="width:${(z.hutang/mx*100).toFixed(1)}%;background:var(--c1)"></i></div></div>`).join('')}<div class="legend"><span style="--c:var(--g)">Aset</span><span style="--c:var(--c1)">Hutang</span></div>
     ${ys.length>1?`<p>Perubahan sejak ${ys[0].d.slice(0,4)}: <b class="${(ys[ys.length-1].aset-ys[ys.length-1].hutang)-(ys[0].aset-ys[0].hutang)<0?'neg':'pos'}">${RM((ys[ys.length-1].aset-ys[ys.length-1].hutang)-(ys[0].aset-ys[0].hutang))}</b></p>`:''}`:'<p class="muted">Tambah aset untuk mula merekod.</p>'}
    <button class="btn sm" data-nwsnap>Rekod sekarang</button>
    ${Object.keys(tot).length?`<h3 class="sect">Pecahan aset</h3><div class="stackbar">${Object.entries(tot).map(([k,v],j)=>`<i style="width:${(v/Math.max(1,N.aset)*100).toFixed(2)}%;background:${PAL[j%PAL.length]}" title="${HJ[k]}"></i>`).join('')}</div><div class="legend">${Object.entries(tot).map(([k,v],j)=>`<span style="--c:${PAL[j%PAL.length]}">${HJ[k]} ${RMk(v)}</span>`).join('')}</div>`:''}
@@ -2400,7 +2447,7 @@ function ltVData(){
   </div><div>
    <h2>Arkib transaksi tahun lama</h2><p class="muted">Pindahkan transaksi tahun lama ke fail arkib berasingan supaya sistem kekal laju. Data tidak dipadam${PD.dir?' (disimpan dalam arkib/data/)':' (disimpan dalam peranti ini)'} dan boleh dipulihkan. Tuntutan cukai, bayaran dan dokumen tidak terjejas.</p>
    ${yrs.length?`<ul class="list">${yrs.map(y=>{const n=S.trx.filter(t=>t.date.startsWith(y)).length;return`<li><span><b>${y}</b> · ${n} transaksi</span><button class="btn sm" data-arch="${y}">${UI.arm==='ar'+y?'Pasti arkibkan?':'Arkibkan'}</button></li>`}).join('')}</ul>`:'<p class="muted">Tiada transaksi tahun lepas untuk diarkibkan.</p>'}
-   ${A.length?`<h3 class="sect">Fail arkib</h3><ul class="list">${A.map(a=>`<li><span><b>${a.y}</b> · ${a.n} transaksi<br><span class="muted">${esc(a.rec.path||'Dalam peranti ini')} · ${fmtD(a.d)}</span></span><span class="row"><button class="btn sm" data-archdl="${a.id}">Muat turun</button><button class="btn sm" data-archback="${a.id}">Pulihkan</button></span></li>`).join('')}</ul>`:''}
+   ${A.length?`<h3 class="sect">Fail arkib</h3><ul class="list">${A.map(a=>`<li><span><b>${a.y}</b> · ${a.n} transaksi<br><span class="muted">${esc(a.rec.path||'Dalam peranti ini')} · ${fmtD(a.d)}</span></span><span class="row"><button class="btn sm" data-archdl="${a.id}">Muat turun</button><button class="btn sm" data-archback="${a.id}">Pulihkan</button>${XD('arkib',a.id)}</span></li>`).join('')}</ul>`:''}
   </div></div>`;
 }
 /* Cetakan jangka panjang */
@@ -2667,7 +2714,7 @@ function vPA(){
 function slipEditor(){
   const E=UI.slipEd,s=sc(),its=s.items.filter(it=>it.cat!=='pendapatan'),t=slipTot(E);
   return`<div class="card" style="margin-top:14px;border:2px solid var(--g)"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${E.id?'Sunting':'Semak'} slip gaji${E.name?' · '+esc(E.name):''}</h3><label class="row muted">Bulan <input type="month" class="inp" id="slMk" value="${E.mk||''}"></label></div>
-   <p class="muted">${E.src==='pdf'?'Dibaca daripada PDF. Semak setiap baris dan jenisnya sebelum disimpan; pilihan anda diingati untuk slip seterusnya.':'Isi atau ubah baris. Potongan yang dipautkan ke item akan menandakan bayaran itu dibayar pada tarikh gaji.'}${syncOn()?' Gaji selepas KWSP dan PCB dimasukkan ke pelan; setiap potongan lain menjadi item tolak gaji dalam pelan, jadi tidak perlu dimasukkan sekali lagi.':''}</p>
+   <p class="muted">${E.src==='pdf'?'Dibaca daripada PDF. Semak setiap baris dan jenisnya sebelum disimpan; pilihan anda diingati untuk slip seterusnya.':'Isi atau ubah baris. Potongan yang dipautkan ke item akan menandakan bayaran itu dibayar pada tarikh gaji.'}${syncOn()?' Gaji bersih dimasukkan ke pelan. Setiap potongan dijejak sebagai item tolak gaji untuk Rekod bayaran dan baki hutang, tetapi tidak ditolak sekali lagi daripada pelan.':''}</p>
    <div class="scroll"><table class="t stack"><thead><tr><th>Perkara</th><th class="n">Amaun (RM)</th><th>Jenis</th><th>Bayaran / item</th><th></th></tr></thead><tbody>${E.rows.map((r,j)=>`<tr><td><input class="inp" style="width:100%;min-width:220px;text-align:left" data-slr="label|${j}" value="${esc(r.label)}"></td><td class="n"><input class="inp" inputmode="decimal" data-slr="amt|${j}" value="${r.amt}"></td>
     <td><select class="inp" data-slr="j|${j}">${Object.entries(SJ).map(([k,v])=>`<option value="${k}" ${r.j===k?'selected':''}>${v}</option>`).join('')}</select></td>
     <td>${r.j==='pot'?`<select class="inp" style="max-width:220px" data-slr="item|${j}"><option value="">— tiada (jangan masuk pelan) —</option><option value="__new" ${r.item==='__new'?'selected':''}>+ Cipta item baharu: ${esc(PGJ[potGuess(r.label).pgj]||'')}</option>${its.map(it=>`<option value="${it.id}" ${r.item===it.id?'selected':''}>${esc(it.name)}</option>`).join('')}</select>`:''}</td><td><button class="btn sm dng" data-slrdel="${j}" aria-label="Buang baris">×</button></td></tr>`).join('')}</tbody></table></div>
@@ -2682,12 +2729,12 @@ function paVSlip(){
    <h2>Slip gaji bulanan</h2><p class="muted">Muat naik PDF ePenyata Gaji JANM. Sistem membaca gaji, elaun dan setiap potongan, kemudian mengisi PCB untuk modul Cukai dan menandakan bayaran yang dipotong gaji.${PD.dir?' PDF disimpan dalam folder slip/ dalam pendrive.':''}</p>
    <div class="row"><label class="btn pri" style="display:inline-flex;align-items:center;cursor:pointer">Muat naik PDF slip<input type="file" id="slipF" accept=".pdf" hidden></label><label class="btn" style="display:inline-flex;align-items:center;cursor:pointer">Muat naik banyak slip<input type="file" id="slipFM" accept=".pdf" multiple hidden></label><button class="btn" data-slnew>Isi slip manual</button></div>
    <p class="muted" style="margin:6px 0 0">Banyak slip: slip yang bulannya dikenal pasti disimpan terus; slip bulan yang sudah ada dilangkau.</p>
-   <div class="alert" style="margin-top:12px;text-align:left"><label class="row" style="flex-wrap:nowrap;align-items:flex-start"><input type="checkbox" class="chk" data-pasync ${syncOn()?'checked':''}> <span><b>Integrasi penuh dengan pelan.</b> Gaji selepas KWSP, PCB, PERKESO dan zakat menjadi gaji dalam jadual perancangan. Setiap potongan lain (koperasi, ANGKASA, insurans, NUTP, LPPSA dan lain-lain) menjadi item tolak gaji yang ditolak dalam pelan dan ditanda dibayar setiap bulan.</span></label>
+   <div class="alert" style="margin-top:12px;text-align:left"><label class="row" style="flex-wrap:nowrap;align-items:flex-start"><input type="checkbox" class="chk" data-pasync ${syncOn()?'checked':''}> <span><b>Integrasi penuh dengan pelan.</b> Gaji bersih dalam slip (selepas semua potongan) menjadi gaji dalam jadual perancangan. Setiap potongan (koperasi, ANGKASA, insurans, NUTP, LPPSA dan lain-lain) dijejak sebagai item tolak gaji: ditanda dibayar dalam Rekod bayaran dan mengurangkan baki hutang, tetapi tidak ditolak sekali lagi daripada pelan.</span></label>
     ${syncOn()&&S.pa.slip.length&&!S.pa.prof.synced?'<p style="margin:8px 0 0">Slip sedia ada belum diselaraskan dengan pelan. <button class="btn sm pri" data-slsyncall>Selaraskan sekarang</button></p>':syncOn()&&S.pa.slip.length?`<p class="muted" style="margin:8px 0 0">Diselaraskan pada ${fmtD(S.pa.prof.synced)}. <button class="btn sm" data-slsyncall>Selaraskan semula</button></p>`:''}</div>
-   ${L.length?`<div class="scroll" style="margin-top:14px"><table class="t stack"><thead><tr><th>Bulan</th><th class="n">Kasar</th><th class="n">Potongan</th><th class="n">Bersih</th><th class="n">%</th><th></th></tr></thead><tbody>${L.map(z=>{const t=slipTot(z);return`<tr><td><b>${mkLbl(z.mk)}</b><br><span class="muted">gaji ${fmtD(z.tarikh||payDate(z.mk))}</span></td><td class="n">${RM(t.kasar)}</td><td class="n">${RM(t.pot)}</td><td class="n">${RM(t.bersih)}</td><td class="n ${t.kasar&&t.pot/t.kasar>0.6?'neg':''}">${t.kasar?(t.pot/t.kasar*100).toFixed(1):'—'}</td>
+   ${L.length?`<div class="scroll" style="margin-top:14px"><table class="t stack"><thead><tr><th>Bulan</th><th class="n">Kasar</th><th class="n">Potongan</th><th class="n">Bersih</th><th class="n">%</th><th></th></tr></thead><tbody>${L.map(z=>{const t=slipTot(z);return`<tr><td><b>${mkLbl(z.mk)}</b><br><span class="muted">gaji ${fmtD(z.tarikh||payDate(z.mk))}</span>${bankChip(z.mk)}</td><td class="n">${RM(t.kasar)}</td><td class="n">${RM(t.pot)}</td><td class="n">${RM(t.bersih)}</td><td class="n ${t.kasar&&t.pot/t.kasar>0.6?'neg':''}">${t.kasar?(t.pot/t.kasar*100).toFixed(1):'—'}</td>
     <td><div class="row">${z.rec?`<button class="btn sm" data-slv="${z.id}">PDF</button>`:''}<button class="btn sm" data-sled="${z.id}">Sunting</button><button class="btn sm dng" data-sldel="${z.id}">${UI.arm==='sl'+z.id?'Pasti?':'Padam'}</button></div></td></tr>`}).join('')}</tbody></table></div>
     <div class="row" style="margin-top:8px"><button class="btn sm" data-slea="${cxY()}">Isi Borang EA ${cxY()} daripada slip</button><button class="btn sm" data-slexp>Eksport arkib slip (PDF)</button></div>`:emptyBox('Belum ada slip gaji','Muat naik PDF slip daripada ePenyata Gaji. Mulakan dengan slip terkini, kemudian slip lama sekali gus dengan Muat naik banyak slip.')}
-   ${slipAuditBox()}
+   ${slipAlertBox()}${slipAuditBox()}${slipMapBox()}
    ${slipGrid()}
   </div><div>
    <h2>Kalendar gaji</h2><p class="muted">Tarikh gaji biasa setiap bulan. Ubah bulan tertentu apabila gaji dibayar lebih awal, contohnya sebelum hari raya.</p>
@@ -2745,7 +2792,7 @@ function paVKerjaya(){
     <label>Tarikh lahir<input type="date" class="inp" data-pers="lahir" value="${esc(lahir)}"></label>${f('umurBersara','Umur bersara wajib/pilihan','60')}${f('gajiPokok','Gaji pokok semasa (RM)',z?'dari slip: '+RMp(slipTot(z).gaji):'')}${f('kgt','Kenaikan gaji tahunan (RM)','ikut jadual gaji gred')}${f('bulanKgt','Bulan kenaikan (1–12)')}${f('gajiMax','Gaji maksimum gred (RM)','pilihan')}</div>
    <p class="muted">Pelarasan SSPA Fasa 2 (7% mulai Januari 2026) sudah termasuk dalam gaji pokok slip 2026. Masukkan pelarasan baharu, jika diumumkan, sebagai perubahan gaji pokok.</p>
    ${K?`<h3 class="sect">Unjuran gaji pokok</h3><div class="scroll"><table class="t"><thead><tr><th>Tahun</th><th class="n">Gaji pokok</th></tr></thead><tbody>${K.rows.filter((_,j)=>j<6||j%5===0||j===K.rows.length-1).map(r=>`<tr><td>${r.y}</td><td class="n">${RM(r.g)}</td></tr>`).join('')}</tbody></table></div>
-    <div class="row" style="margin-top:8px"><button class="btn sm" data-kgtpelan ${!(+P.kgt)?'disabled':''}>Masukkan kenaikan ke pelan ${esc(sc().name)}</button></div><p class="muted">Gaji bersih dalam pelan dinaikkan setiap tahun pada bulan kenaikan${P.skim==='kwsp'?' (tolak 11% caruman KWSP)':''}.</p>`:'<p class="muted">Isi tarikh lahir dan gaji pokok untuk melihat unjuran.</p>'}
+    <div class="row" style="margin-top:8px"><button class="btn sm" data-kgtpelan ${!(+P.kgt)?'disabled':''}>Masukkan kenaikan ke pelan ${esc(sc().name)}</button></div><p class="muted">Kenaikan bersih ditambah kepada gaji bersih semasa (daripada slip terkini) setiap tahun pada bulan kenaikan${P.skim==='kwsp'?', selepas tolak 11% caruman KWSP':''}.</p>`:'<p class="muted">Isi tarikh lahir dan gaji pokok untuk melihat unjuran.</p>'}
   </div><div>
    ${P.skim==='pencen'?`<h2>Anggaran pencen, ${tip('ganjaran')} ganjaran & GCR ${tip('GCR')}</h2>${R?`<div class="cmp"><div><span class="muted">Tempoh perkhidmatan</span><b>${Math.floor(R.months/12)} thn ${R.months%12} bln</b><span class="muted">${R.months>360?'dikira maksimum 360 bulan':R.m+' bulan dikira'}</span></div><div><span class="muted">Gaji akhir (unjuran)</span><b>${RM(R.ga)}</b><span class="muted">bersara ${mkLbl(R.ret)}</span></div></div>
      ${R.layak?'':'<div class="alert"><h3>Tempoh kurang 10 tahun</h3><p style="margin:0">Pegawai berpencen lazimnya perlu berkhidmat sekurang-kurangnya 10 tahun untuk layak pencen. Semak dengan JPA.</p></div>'}
@@ -2782,7 +2829,7 @@ function paVKemudahan(){
    <form id="lppsaForm" class="form"><label>Tahun<input name="y" value="${cxY()}" inputmode="numeric"></label><label>Faedah / keuntungan setahun (RM)<input name="amt" inputmode="decimal" required></label><label>Penyata<input type="file" name="file" accept=".pdf,image/*"></label><div><button class="btn">Tuntut di modul Cukai</button></div></form>
   </div><div>
    <h2>Koperasi & ANGKASA</h2>
-   ${kop.length?`<ul class="list">${kop.map(h=>`<li><span><b>${esc(h.nama)}</b><br><span class="muted">syer ${RM(hLast(h))}${(h.div||[]).length?' · dividen '+h.div.slice().sort((a,b)=>a.y<b.y?-1:1).map(d=>d.y+': '+RM(d.amt)).join(', '):''}</span></span></li>`).join('')}</ul>
+   ${kop.length?`<ul class="list">${kop.map(h=>`<li><span><b>${esc(h.nama)}</b><br><span class="muted">syer ${RM(hLast(h))}${(h.div||[]).length?' · dividen '+h.div.slice().sort((a,b)=>a.y<b.y?-1:1).map(d=>`<span class="nowrap">${d.y}: ${RM(d.amt)} ${XD('div',h.id,d.y,'×')}</span>`).join(', '):''}</span></span></li>`).join('')}</ul>
     <form id="divForm" class="form"><label>Koperasi<select name="h">${kop.map(h=>`<option value="${h.id}">${esc(h.nama)}</option>`).join('')}</select></label><label>Tahun<input name="y" value="${new Date().getFullYear()}" inputmode="numeric"></label><label>Dividen (RM)<input name="amt" inputmode="decimal" required></label><label class="ck"><input type="checkbox" class="chk" name="trx"> Rekod sebagai transaksi masuk</label><div><button class="btn">Simpan dividen</button></div></form>`:''}
    <form id="kopForm" class="form"><label>Koperasi<input name="nama" required placeholder="cth. Koperasi Guru"></label><label>Nilai syer (RM)<input name="v" inputmode="decimal" required></label><label>Penama<input name="penama"></label><div><button class="btn">Tambah koperasi</button></div></form>
    <h2 class="sect">Bayaran khas kerajaan</h2><p class="muted">Bantuan khas atau bayaran insentif yang diumumkan. Dimasukkan ke pelan sebagai pendapatan sekali, dan dibahagikan mengikut peratus yang anda pilih.</p>
@@ -2790,7 +2837,7 @@ function paVKemudahan(){
     <label>Hutang (%)<input name="ph" inputmode="numeric" value="50"></label><label>Bayar ke<select name="th"><option value="">—</option>${hut.map(it=>`<option value="${it.id}">${esc(it.name)}</option>`).join('')}</select></label>
     <label>Kecemasan (%)<input name="pk" inputmode="numeric" value="30"></label><label>Tabung<select name="tk"><option value="">—</option>${kec.map(it=>`<option value="${it.id}">${esc(it.name)}</option>`).join('')}</select></label>
     <label>Matlamat (%)<input name="pm" inputmode="numeric" value="20"></label><label>Matlamat<select name="tm"><option value="">—</option>${G.map(g=>`<option value="${g.id}">${esc(g.nama)}</option>`).join('')}</select></label><div><button class="btn pri">Masukkan ke pelan</button></div></form>
-   ${K.length?`<ul class="list">${K.map(k=>`<li><span><b>${esc(k.nama)}</b> · ${fmtD(k.tarikh)}<br><span class="muted">${k.agih.map(a=>esc(a.t)+' '+RM(a.v)).join(' · ')}</span></span><b>${RM(k.amt)}</b></li>`).join('')}</ul>`:''}
+   ${K.length?`<ul class="list">${K.map(k=>`<li><span><b>${esc(k.nama)}</b> · ${fmtD(k.tarikh)}<br><span class="muted">${k.agih.map(a=>esc(a.t)+' '+RM(a.v)).join(' · ')}</span></span><span class="row"><b>${RM(k.amt)}</b>${XD('khas',k.id)}</span></li>`).join('')}</ul>`:''}
   </div></div>`;
 }
 function gajiPrint(y){
@@ -2814,7 +2861,7 @@ async function slipCommit(E,s,replace){
   const dup=S.pa.slip.find(q=>q.mk===E.mk&&q.id!==E.id);if(dup&&replace){if(dup.rec&&dup.rec!==E.rec)await storeDel(dup.rec);S.pa.slip=S.pa.slip.filter(q=>q.id!==dup.id)}
   const z={id:E.id||uid(),mk:E.mk,tarikh:payDate(E.mk),rows:E.rows.map(r=>({label:r.label,amt:r2(+r.amt||0),j:r.j,item:r.j==='pot'?r.item||'':''})),rec:E.rec||null};
   if(E.file){try{z.rec=await keepFile(`slip/${E.mk.slice(0,4)}/slip-gaji-${E.mk}`,E.file)}catch(x){}}
-  const R=postSlip(s,S.pa,z,{sync:syncOn(),payDay:S.pa.prof.payDay});
+  const R=postSlip(s,S.pa,z,{sync:syncOn(),payDay:S.pa.prof.payDay});R.khas=syncOn()?khasInSlip(s,S.pa,z):[];
   S.pa.slip=S.pa.slip.filter(q=>q.id!==z.id);S.pa.slip.push(z);
   const tt=slipTot(z);cxYa(z.mk.slice(0,4)).pcbM[z.mk.slice(5)]=tt.pcb;
   return Object.assign(R,{z,pcb:tt.pcb});
@@ -2842,12 +2889,12 @@ async function paClick(b,d,s,arm){
   if(d.slcancel!==undefined){UI.slipEd=null;render(true);return true}
   if(d.slsave!==undefined){const E=UI.slipEd;if(!E||!/^\d{4}-\d{2}$/.test(E.mk||''))return toast('Pilih bulan slip.'),true;
     E.rows=E.rows.filter(r=>r.label||r.amt);const dup=S.pa.slip.find(q=>q.mk===E.mk&&q.id!==E.id);if(dup&&!arm('sldup'))return toast('Slip '+mkLbl(E.mk)+' sudah ada. Tekan Simpan sekali lagi untuk menggantikannya.'),true;
-    const R=await slipCommit(E,s,!!dup);UI.slipEd=null;commit(true);toastX(`Slip ${mkLbl(R.z.mk)} disimpan. PCB ${RM(R.pcb)} dikemas kini${R.g!==null?`; gaji pelan ${RM(R.g)}`:''}${R.n?`; ${R.n} potongan ditanda dibayar`:''}${R.created.length?`; item baharu: ${R.created.join(', ')}`:''}${R.upd.length?`; amaun dikemas kini: ${R.upd.join(', ')}`:''}${R.ended.length?`; tamat: ${R.ended.join(', ')}`:''}.`,{long:true});return true}
+    const R=await slipCommit(E,s,!!dup);UI.slipEd=null;commit(true);toastX(`Slip ${mkLbl(R.z.mk)} disimpan. PCB ${RM(R.pcb)} dikemas kini${R.g!==null?`; gaji pelan ${RM(R.g)}`:''}${R.n?`; ${R.n} potongan ditanda dibayar`:''}${R.created.length?`; item baharu: ${R.created.join(', ')}`:''}${R.upd.length?`; amaun dikemas kini: ${R.upd.join(', ')}`:''}${R.ended.length?`; tamat: ${R.ended.join(', ')}`:''}${R.khas&&R.khas.length?`; bayaran khas sudah dalam gaji bersih: ${R.khas.join(', ')}`:''}.${R.alerts&&R.alerts.length?' Perubahan berbanding slip lepas: '+R.alerts.join('; ')+'.':''}`,{long:true});return true}
   if(d.slv){const z=S.pa.slip.find(q=>q.id===d.slv);if(z&&z.rec)openRec(z.rec);return true}
-  if(d.sldel){if(!arm('sl'+d.sldel))return true;const z=S.pa.slip.find(q=>q.id===d.sldel);if(z&&z.rec)await storeDel(z.rec);S.pa.slip=S.pa.slip.filter(q=>q.id!==d.sldel);commit(true);return true}
+  if(d.sldel){if(!arm('sl'+d.sldel))return true;const z=S.pa.slip.find(q=>q.id===d.sldel);if(z&&z.rec)await storeDel(z.rec);if(z){const o=unpostSlip(sc(),S.pa,z);if(o.pay)setTimeout(()=>toastX(o.pay+' rekod bayaran potongan gaji '+mkLbl(z.mk)+' turut dibatalkan.',{undo:1}),60)}S.pa.slip=S.pa.slip.filter(q=>q.id!==d.sldel);commit(true);return true}
   if(d.slea){const y=d.slea,t=slipSum(y),Y=cxYa(y);if(!t.n)return true;Object.assign(Y.ea,{gaji:t.kasar,pcb:t.pcb,kwsp:t.kwsp,perkeso:t.perkeso,zakat:t.zakat});commit(true);toast(`Borang EA ${y} diisi daripada ${t.n} slip. Semak dengan EA sebenar apabila diterima.`);return true}
   if(d.kgtpelan!==undefined){const C=calc(s),bm=pad(+P.bulanKgt||1),inc=r2((+P.kgt||0)*(P.skim==='kwsp'?0.89:1));if(!inc)return true;s.gajiStep=(s.gajiStep||[]).filter(g=>!g.kgt);let n=0;
-    const months=C.M.filter(m=>m.slice(5)===bm&&m>today());for(const m of months){const base=gajiAt(s,mkAdd(m,-1));s.gajiStep.push({id:uid(),mk:m,amt:r2(base+inc),kgt:true});n++}
+    const months=C.M.filter(m=>m.slice(5)===bm&&m>today());for(const m of months){s.gajiStep.push({id:uid(),mk:m,inc,kgt:true});n++}
     commit(true);toast(n?`${n} kenaikan gaji dimasukkan ke pelan ${s.name}.`:'Tiada bulan kenaikan dalam tempoh pelan.');return true}
   if(d.pengguna!==undefined){const R=pencenCalc();if(R){S.lt.pers.pencen=r2(R.pencen/R.df);if(!S.lt.pers.umurBersara)S.lt.pers.umurBersara=P.umurBersara;commit(true);toast('Pencen '+RM(S.lt.pers.pencen)+' (nilai hari ini) digunakan dalam unjuran persaraan.')}return true}
   if(d.cutidel){S.pa.cuti=S.pa.cuti.filter(c=>String(c.y)!==d.cutidel);commit(true);return true}
@@ -2869,10 +2916,10 @@ async function paSubmit(f,F,s){
   if(f.id==='divForm'){const h=S.lt.harta.find(z=>z.id===F.get('h')),y=String(parseInt(F.get('y'))||new Date().getFullYear()),amt=val(F.get('amt'));if(!h||!amt)return true;h.div=(h.div||[]).filter(z=>z.y!==y);h.div.push({y,amt});
     if(F.get('trx')){const acc=S.akaun.find(a=>a.jenis!=='tunai')||S.akaun[0];S.trx.push({id:uid(),acct:acc.id,date:todayD(),desc:'DIVIDEN '+h.nama.toUpperCase()+' '+y,amt,ref:'',src:'manual',kat:'Pendapatan lain',item:'',cxNo:true})}commit(true);return true}
   if(f.id==='khasForm'){const tg=F.get('tarikh'),mk=tg.slice(0,7),amt=val(F.get('amt'))||0,nm=String(F.get('nama')).trim();if(!amt||!/^\d{4}-\d{2}$/.test(mk))return true;const C=calc(s),k=C.M.indexOf(mk);
-    s.items.push(newItem({name:nm,cat:'pendapatan',amt,freq:'sekali',mula:mk}));const ag=[],add=(id,v,t)=>{const it=s.items.find(x=>x.id===id);if(!it||!v)return false;const base=k>=0?C.rows[it.id]?C.rows[it.id].plan[k]:0:0;it.ov[mk]=r2((it.ov[mk]!==undefined?+it.ov[mk]:base)+v);ag.push({t:t+': '+it.name,v});return true};
+    const inc=newItem({name:nm,cat:'pendapatan',amt,freq:'sekali',mula:mk});s.items.push(inc);const ag=[],add=(id,v,t)=>{const it=s.items.find(x=>x.id===id);if(!it||!v)return false;const base=k>=0?C.rows[it.id]?C.rows[it.id].plan[k]:0:0,had=it.ov[mk]!==undefined,b=had?+it.ov[mk]:base;it.ov[mk]=r2(b+v);ag.push({t:t+': '+it.name,v,id:it.id,mk,b,had});return true};
     const vh=r2(amt*(+F.get('ph')||0)/100),vk=r2(amt*(+F.get('pk')||0)/100),vm=r2(amt*(+F.get('pm')||0)/100);
-    add(F.get('th'),vh,'Hutang');add(F.get('tk'),vk,'Kecemasan');const g=S.lt.goals.find(z=>z.id===F.get('tm'));if(g&&vm){if(g.items.length)add(g.items[0],vm,'Matlamat');else{g.ada=r2((+g.ada||0)+vm);ag.push({t:'Matlamat: '+g.nama,v:vm})}}
-    S.pa.khas.push({id:uid(),tarikh:tg,nama:nm,amt,agih:ag});commit(true);toast(k<0?'Disimpan, tetapi bulan ini di luar tempoh pelan senario.':'Dimasukkan ke pelan '+mkLbl(mk)+'.');return true}
+    add(F.get('th'),vh,'Hutang');add(F.get('tk'),vk,'Kecemasan');const g=S.lt.goals.find(z=>z.id===F.get('tm'));if(g&&vm){if(g.items.length)add(g.items[0],vm,'Matlamat');else{g.ada=r2((+g.ada||0)+vm);ag.push({t:'Matlamat: '+g.nama,v:vm,g:g.id})}}
+    S.pa.khas.push({id:uid(),tarikh:tg,nama:nm,amt,agih:ag,iid:inc.id});commit(true);toast(k<0?'Disimpan, tetapi bulan ini di luar tempoh pelan senario.':'Dimasukkan ke pelan '+mkLbl(mk)+'.');return true}
   return false;
 }
 
@@ -3002,19 +3049,19 @@ function hrVHajat(){
    <div class="cmp"><div><span class="muted">Menunggu</span><b>${wait.length}</b><span class="muted">${RM(wait.reduce((a,h)=>a+(+h.harga||0),0))}</span></div><div style="background:var(--mist)"><span class="muted">Dijimatkan (dibatalkan)</span><b class="pos">${RM(batal.reduce((a,h)=>a+(+h.harga||0),0))}</b><span class="muted">${batal.length} barang</span></div><div><span class="muted">Dibeli</span><b>${beli.length}</b></div></div>
    <form id="hjForm" class="form"><label>Barang<input name="nama" required></label><label>Harga (RM)<input name="harga" inputmode="decimal" required></label><label>Kenapa perlu?<input name="sebab"></label><div><button class="btn pri">Tambah hajat</button></div></form>
    <label class="row muted">Tempoh bertenang <input class="inp" style="width:80px" inputmode="numeric" id="hjHari" value="${hari}"> hari</label></div>
-  <div>${wait.length?`<div class="ilist">${wait.sort((a,b)=>a.tarikh<b.tarikh?-1:1).map(h=>{const d=dayDiff(h.tarikh,td),ok=d>=hari;return`<div class="it"><div><b>${esc(h.nama)}</b> · ${RM(+h.harga||0)}<br><span class="muted">${h.sebab?esc(h.sebab)+' · ':''}ditambah ${fmtD(h.tarikh)}</span><br><span class="chip ${ok?'':'w'}">${ok?'Boleh dibeli jika masih perlu':(hari-d)+' hari lagi'}</span></div><div class="row"><button class="btn sm" data-hjbeli="${h.id}" ${ok?'':'disabled'}>Beli</button><button class="btn sm pri" data-hjbatal="${h.id}">Tak jadi</button></div></div>`}).join('')}</div>`:'<p class="muted">Tiada hajat menunggu.</p>'}
-   ${batal.length||beli.length?`<h3 class="sect">Sejarah</h3><ul class="list">${[...batal,...beli].sort((a,b)=>(b.tarikhAkhir||'')<(a.tarikhAkhir||'')?-1:1).slice(0,15).map(h=>`<li><span>${esc(h.nama)}<br><span class="muted">${h.status==='batal'?'Tak jadi':'Dibeli'} ${fmtD(h.tarikhAkhir)}</span></span><b class="${h.status==='batal'?'pos':''}">${RM(+h.harga||0)}</b></li>`).join('')}</ul>`:''}</div></div>`;
+  <div>${wait.length?`<div class="ilist">${wait.sort((a,b)=>a.tarikh<b.tarikh?-1:1).map(h=>{const d=dayDiff(h.tarikh,td),ok=d>=hari;return`<div class="it"><div><b>${esc(h.nama)}</b> · ${RM(+h.harga||0)}<br><span class="muted">${h.sebab?esc(h.sebab)+' · ':''}ditambah ${fmtD(h.tarikh)}</span><br><span class="chip ${ok?'':'w'}">${ok?'Boleh dibeli jika masih perlu':(hari-d)+' hari lagi'}</span></div><div class="row"><button class="btn sm" data-hjbeli="${h.id}" ${ok?'':'disabled'}>Beli</button><button class="btn sm pri" data-hjbatal="${h.id}">Tak jadi</button>${XD('hajat',h.id)}</div></div>`}).join('')}</div>`:'<p class="muted">Tiada hajat menunggu.</p>'}
+   ${batal.length||beli.length?`<h3 class="sect">Sejarah</h3><ul class="list">${[...batal,...beli].sort((a,b)=>(b.tarikhAkhir||'')<(a.tarikhAkhir||'')?-1:1).slice(0,15).map(h=>`<li><span>${esc(h.nama)}<br><span class="muted">${h.status==='batal'?'Tak jadi':'Dibeli'} ${fmtD(h.tarikhAkhir)}</span></span><span class="row"><b class="${h.status==='batal'?'pos':''}">${RM(+h.harga||0)}</b>${XD('hajat',h.id,'','×')}</span></li>`).join('')}</ul>`:''}</div></div>`;
 }
 const pjBaki=p=>r2((+p.amt||0)-(p.bayar||[]).reduce((a,b)=>a+(+b.amt||0),0));
 function hrVPinjam(){
   const P=S.hr.pinjam,td=todayD(),beri=P.filter(p=>p.arah==='beri'&&pjBaki(p)>0.004),terima=P.filter(p=>p.arah==='terima'&&pjBaki(p)>0.004),done=P.filter(p=>pjBaki(p)<=0.004);
-  const card=p=>{const b=pjBaki(p),late=p.janji&&p.janji<td;return`<div class="it"><div><b>${esc(p.nama)}</b> <span class="chip ${late?'r':''}">${late?'lewat '+dayDiff(p.janji,td)+' hari':p.janji?'janji '+fmtD(p.janji):'tiada tarikh'}</span><br><span class="muted">${RM(+p.amt)} pada ${fmtD(p.tarikh)} · baki <b>${RM(b)}</b>${p.nota?' · '+esc(p.nota):''}</span>
+  const card=p=>{const b=pjBaki(p),late=p.janji&&p.janji<td;return`<div class="it"><div><b>${esc(p.nama)}</b> <span class="chip ${late?'r':''}">${late?'lewat '+dayDiff(p.janji,td)+' hari':p.janji?'janji '+fmtD(p.janji):'tiada tarikh'}</span><br><span class="muted">${RM(+p.amt)} pada ${fmtD(p.tarikh)} · baki <b>${RM(b)}</b>${p.nota?' · '+esc(p.nota):''}</span>${(p.bayar||[]).length?`<br><span class="muted">Bayaran: ${p.bayar.map((y,i)=>`<span class="nowrap">${fmtD(y.d)} ${RM(+y.amt)} ${XD('pjbayar',p.id,i,'×')}</span>`).join(' · ')}</span>`:''}
     <div class="row" style="margin-top:6px"><input class="inp" style="width:110px" inputmode="decimal" id="pjA-${p.id}" placeholder="Bayaran"><button class="btn sm" data-pjbayar="${p.id}">Rekod bayaran</button><button class="btn sm dng" data-pjdel="${p.id}">${UI.arm==='pj'+p.id?'Pasti?':'Padam'}</button></div></div></div>`};
   return`<div class="two sect"><div><h2>Pinjam-meminjam peribadi</h2><p class="muted">Wang dengan keluarga dan rakan. Peringatan dipaparkan di Ringkasan apabila tarikh janji hampir atau lewat.</p>
    <div class="cmp"><div><span class="muted">Orang berhutang dengan saya</span><b>${RM(beri.reduce((a,p)=>a+pjBaki(p),0))}</b></div><div><span class="muted">Saya berhutang</span><b class="${terima.length?'neg':''}">${RM(terima.reduce((a,p)=>a+pjBaki(p),0))}</b></div></div>
    <form id="pjForm" class="form"><label>Arah<select name="arah"><option value="beri">Saya beri pinjam</option><option value="terima">Saya pinjam</option></select></label><label>Nama<input name="nama" required></label><label>Amaun (RM)<input name="amt" inputmode="decimal" required></label><label>Tarikh<input type="date" name="tarikh" value="${td}"></label><label>Janji bayar<input type="date" name="janji"></label><label>Catatan<input name="nota"></label><div><button class="btn pri">Simpan</button></div></form></div>
   <div>${beri.length?`<h3>Orang berhutang dengan saya</h3><div class="ilist">${beri.map(card).join('')}</div>`:''}${terima.length?`<h3 class="sect">Saya berhutang</h3><div class="ilist">${terima.map(card).join('')}</div>`:''}${!beri.length&&!terima.length?'<p class="muted">Tiada pinjaman aktif.</p>':''}
-   ${done.length?`<h3 class="sect">Selesai</h3><ul class="list">${done.map(p=>`<li><span>${esc(p.nama)} · ${p.arah==='beri'?'diberi':'dipinjam'}</span><b>${RM(+p.amt)}</b></li>`).join('')}</ul>`:''}</div></div>`;
+   ${done.length?`<h3 class="sect">Selesai</h3><ul class="list">${done.map(p=>`<li><span>${esc(p.nama)} · ${p.arah==='beri'?'diberi':'dipinjam'}</span><span class="row"><b>${RM(+p.amt)}</b><button class="btn sm dng xdx" data-pjdel="${p.id}" aria-label="Padam">${UI.arm==='pj'+p.id?'Pasti?':'×'}</button></span></li>`).join('')}</ul>`:''}</div></div>`;
 }
 function kendCalc(v){
   const now=today(),ms=Array.from({length:12},(_,j)=>mkAdd(now,j-12)),re=kwRe(v.kw||'petronas|shell|petron|caltex|bhpetrol|bhp|fuel|minyak');
@@ -3029,6 +3076,7 @@ function hrVKend(){
    ${V.map(v=>{const K=kendCalc(v);return`<div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${esc(v.nama)}</h3><button class="btn sm dng" data-kvdel="${v.id}">${UI.arm==='kv'+v.id?'Pasti?':'Padam'}</button></div>
      <div class="cmp"><div style="background:var(--mist)"><span class="muted">Kos sebulan</span><b>${RM(K.bln)}</b></div><div><span class="muted">Kos sekilometer</span><b>${K.perKm!==null?'RM'+K.perKm.toFixed(2):'—'}</b><span class="muted">${K.km?K.km.toLocaleString('ms-MY')+' km setahun':'rekod odometer 2 kali'}</span></div></div>
      <ul class="list"><li><span>Minyak</span><b>${RM(K.fuel)}</b></li><li><span>Servis & baiki</span><b>${RM(K.kos)}</b></li><li><span>Pembaharuan (cukai jalan, insurans)</span><b>${RM(K.renew)}</b></li><li><span>Susut nilai ${v.susut||10}% setahun</span><b>${RM(K.sus)}</b></li><li><span><b>Jumlah setahun</b></span><b>${RM(K.tot)}</b></li></ul>
+     ${(v.kos||[]).length||(v.odo||[]).length?`<details class="sect"><summary class="muted">Rekod kos dan odometer (${(v.kos||[]).length+(v.odo||[]).length})</summary><ul class="list">${(v.kos||[]).map((k,i)=>({k,i})).sort((a,b)=>a.k.d<b.k.d?1:-1).map(({k,i})=>`<li><span>${fmtD(k.d)} · ${esc(k.ket||'Servis / baiki')}</span><span class="row"><b>${RM(+k.amt)}</b>${XD('kvkos',v.id,i,'×')}</span></li>`).join('')}${(v.odo||[]).map((o,i)=>({o,i})).sort((a,b)=>a.o.d<b.o.d?1:-1).map(({o,i})=>`<li><span>${fmtD(o.d)} · odometer</span><span class="row"><b>${(+o.km).toLocaleString('ms-MY')} km</b>${XD('kvodo',v.id,i,'×')}</span></li>`).join('')}</ul></details>`:''}
      <form class="form kvKos" data-kv="${v.id}"><label>Kos servis / baiki (RM)<input name="amt" inputmode="decimal" required></label><label>Tarikh<input type="date" name="d" value="${todayD()}"></label><label>Perkara<input name="ket" placeholder="cth. Tukar minyak hitam"></label><div><button class="btn sm">Rekod kos</button></div></form>
      <form class="form kvOdo" data-kv="${v.id}"><label>Bacaan odometer (km)<input name="km" inputmode="numeric" required></label><label>Tarikh<input type="date" name="d" value="${todayD()}"></label><div><button class="btn sm">Rekod odometer</button></div></form>
      ${R.length?`<label class="row muted">Pembaharuan untuk kenderaan ini: ${R.map(r=>`<label class="row" style="margin-right:8px"><input type="checkbox" class="chk" data-rnk="${r.id}|${v.id}" ${r.kend===v.id?'checked':''}> ${esc(r.nama)}</label>`).join('')}</label>`:''}</div>`}).join('')}
@@ -3496,7 +3544,7 @@ async function fpInit(){
   if(!FP.old){fpAccept(true)}else if(FP.old.fp!==FP.now)FP.changed=true;
 }
 function fpAccept(quiet){try{localStorage.setItem('spkp_fp',JSON.stringify({fp:FP.now,at:todayD(),v:APPVER}))}catch(e){}if(!quiet&&FP.changed)slog('Versi kod baharu diterima: '+FP.now+(FP.old?' (sebelum: '+FP.old.fp+')':''));FP.changed=false;FP.old={fp:FP.now,at:todayD()};if(S&&S.set)S.set.fp=FP.now}
-function fpCheckS(){if(S&&S.set){setTimeout(verArchive,1500);whatsNew();try{const b=JSON.stringify(sc().items.length);lnkSync();if(JSON.stringify(sc().items.length)!==b)save()}catch(e){}}if(S&&S.set&&S.set.awam)try{setPriv(true)}catch(e){}if(PD.dir&&S&&S.set&&!S.set.pdSince)S.set.pdSince=todayD();if(!S||!S.set||!FP.now)return;if(!S.set.fp){S.set.fp=FP.now;return}if(S.set.fp!==FP.now&&!FP.changed){FP.changed=true;FP.old={fp:S.set.fp,at:''}}}
+function fpCheckS(){if(S&&S.set){setTimeout(verArchive,1500);whatsNew();try{if(slipUpgrade())save()}catch(e){}try{const b=JSON.stringify(sc().items.length);lnkSync();if(JSON.stringify(sc().items.length)!==b)save()}catch(e){}}if(S&&S.set&&S.set.awam)try{setPriv(true)}catch(e){}if(PD.dir&&S&&S.set&&!S.set.pdSince)S.set.pdSince=todayD();if(!S||!S.set||!FP.now)return;if(!S.set.fp){S.set.fp=FP.now;return}if(S.set.fp!==FP.now&&!FP.changed){FP.changed=true;FP.old={fp:S.set.fp,at:''}}}
 function fpNotice(){if(!FP.changed)return'';return`<div class="alert fpn" style="border-color:var(--warn);text-align:left"><h3 style="color:var(--warn);margin-top:0">Kod SPKP telah berubah</h3><p class="muted" style="margin:0 0 8px">Versi ${esc(FP.old&&FP.old.v||'?')} → <b>${APPVER}</b>. Cap jari kod: <b>${esc(FP.old&&FP.old.fp||'?')}</b> → <b>${esc(FP.now)}</b>${FP.old&&FP.old.at?` (sejak ${esc(fmtD(FP.old.at))})`:''}. Ini normal jika anda sendiri baru mengemas kini SPKP. Jika tidak, <b>jangan masukkan PIN</b>; semak fail dalam pendrive atau akaun GitHub anda.</p><button type="button" class="btn sm" data-fpok>Saya yang kemas kini, teruskan</button></div>`}
 
 /* --- skrin kunci --- */
@@ -3608,7 +3656,7 @@ function secTodo(I){
   const C=secChecks(),bad=C.filter(x=>!x.ok);
   if(bad.length)I(!CK&&!PD.dir?'r':bad.length>=2?'w':'i','Status keselamatan '+(C.length-bad.length)+' / '+C.length,'Belum: '+bad.map(x=>x.t.toLowerCase()).join(', ')+'.','<a class="btn sm" href="#data" data-tsgo="keselamatan">Semak</a>');
   if(PD.dir&&S.set.pdSince&&daysSince(S.set.pdSince)>3*365)I('i','Pendrive digunakan sejak '+fmtD(S.set.pdSince),'Pendrive biasa boleh rosak selepas beberapa tahun. Salin folder SPKP ke pendrive baharu.','');
-  verTodo(I);bulanTodo(I);
+  verTodo(I);bulanTodo(I);slipTodo(I);
 }
 function browserChip(){if(PD.dir||!S||inArtifact())return'';return`<a href="#data" class="chip ${CK?'':'r'}" title="Data disimpan dalam pelayar komputer ini" style="text-decoration:none">${CK?'Data dalam pelayar':'Data dalam pelayar · tiada PIN'}</a> `}
 
@@ -3620,7 +3668,7 @@ function secSection(part){
   const fp=`<p class="muted" style="margin:10px 0 0">Cap jari kod SPKP: <b>${esc(FP.now||'-')}</b>. Catat nombor ini. Versi pendrive dan PWA yang sama sepatutnya mempunyai cap jari yang sama. Jika menggunakan PWA dari GitHub, aktifkan pengesahan dua langkah (2FA) pada akaun GitHub anda.</p>`;
   const R=UI.igRes,L=(S.seclog||[]).slice().reverse(),LL=UI.slogAll?L:L.slice(0,12),hm=hideMin();
   const LOG=`   <h3 class="sech">Log keselamatan</h3>
-   ${L.length?`<div class="scroll"><table class="t"><thead><tr><th>Masa</th><th>Peristiwa</th></tr></thead><tbody>${LL.map(x=>`<tr><td style="white-space:nowrap">${esc(new Date(x.t).toLocaleString('ms-MY',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}))}</td><td style="text-align:left" class="${/salah|gagal|dicabut|berubah/i.test(x.e)?'neg':''}">${esc(x.e)}</td></tr>`).join('')}</tbody></table></div>${L.length>12?`<button class="btn sm" data-slogall>${UI.slogAll?'Tunjuk 12 terkini':'Tunjuk semua ('+L.length+')'}</button>`:''}`:'<p class="muted">Belum ada rekod.</p>'}`;
+   ${L.length?`<div class="scroll"><table class="t"><thead><tr><th>Masa</th><th>Peristiwa</th><th></th></tr></thead><tbody>${LL.map((x,j)=>`<tr><td style="white-space:nowrap">${esc(new Date(x.t).toLocaleString('ms-MY',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}))}</td><td style="text-align:left" class="${/salah|gagal|dicabut|berubah/i.test(x.e)?'neg':''}">${esc(x.e)}</td><td>${XD('slog',S.seclog.length-1-j,'','×')}</td></tr>`).join('')}</tbody></table></div><div class="row" style="margin-top:6px">${L.length>12?`<button class="btn sm" data-slogall>${UI.slogAll?'Tunjuk 12 terkini':'Tunjuk semua ('+L.length+')'}</button>`:''}${XD('slogall','','','Kosongkan log')}</div>`:'<p class="muted">Belum ada rekod.</p>'}`;
   if(part==='lanjutan')return`<h2 class="sect">Versi dan semakan</h2>`+verSection('ver')+fp+(CK?`   <h3 class="sech">Semakan integriti</h3><p class="muted" style="margin-top:0">Semak fail data, sandaran dan fail bersulit boleh dibaca dan tidak rosak.</p>
    <button class="btn" data-igcheck>Semak sekarang</button>
    ${R?`<ul class="list"><li><span>Data utama</span><b class="${R.main==='ok'?'pos':'neg'}">${R.main==='ok'?'OK':R.main==='hash'?'Tidak sepadan':R.main}</b></li><li><span>Sandaran boleh dibaca</span><b>${R.ok}</b></li>${R.skip?`<li><span>Sandaran dengan PIN lain (tidak disemak)</span><b>${R.skip}</b></li>`:''}<li><span>Sandaran rosak</span><b class="${R.bad.length?'neg':''}">${R.bad.length}</b></li>${PD.dir?`<li><span>Fail bersulit OK</span><b>${R.files}</b></li><li><span>Fail bersulit bermasalah</span><b class="${R.fbad.length?'neg':''}">${R.fbad.length}</b></li>`:''}</ul>${R.bad.length||R.fbad.length?`<p class="muted">${[...R.bad,...R.fbad].slice(0,8).map(esc).join('<br>')}</p>`:''}`:''}
@@ -3773,8 +3821,11 @@ Act.on('click','neutral',async()=>{
 Act.on('submit','kecForm',f=>{const F=new FormData(f);S.set.kec={};['utama','cermin','kod','lain','orang','nota'].forEach(k=>{const v=String(F.get(k)||'').trim();if(v)S.set.kec[k]=v});commit(true);openDoc('kecemasan')});
 
 /* ---------- VERSI, ARKIB VERSI, ARKIB TAHUNAN, SEMAKAN JADUAL CUKAI ---------- */
-const APPVER='2026.12.11-4';
+const APPVER='2026.12.11-7';
 const CHANGELOG=[
+  {v:'2026.12.11-7',d:'2026-12-11',t:['Butang Padam untuk semua jenis rekod: hajat, bayaran khas, dividen koperasi, sejarah nilai aset, rekod kekayaan bersih, bayaran pinjaman peribadi, kos dan odometer kenderaan, fail arkib, salinan versi, arkib tahunan, data cukai setahun, padanan label slip dan log keselamatan','Padam slip gaji turut membatalkan bayaran potongan gaji bulan itu dan memulihkan gaji bersih daripada slip sebelumnya','Padam bayaran khas turut menarik balik item pendapatan dan agihannya dalam pelan','Hampir semua padam boleh dibuat asal melalui butang "Buat asal"']},
+  {v:'2026.12.11-6',d:'2026-12-11',t:['Gaji bersih bulan akan datang naik secara automatik apabila potongan gaji tamat atau hutang potongan gaji selesai','Kenaikan gaji tahunan (KGT) kini ditambah kepada gaji bersih slip terkini','Semakan gaji masuk bank berbanding gaji bersih slip','Bayaran khas yang sudah ada dalam slip tidak dikira dua kali','Amaran perubahan potongan dan gaji bersih berbanding slip bulan lepas','Zakat potongan gaji diambil kira sebagai rebat dalam modul cukai jika Borang EA belum diisi','Setiap item kini menunjukkan sama ada ia ditolak dalam slip gaji atau dibayar sendiri']},
+  {v:'2026.12.11-5',d:'2026-12-11',t:['Pelan kini menggunakan gaji bersih slip (selepas semua potongan)','Potongan gaji dipaparkan dalam bahagian sendiri dalam pelan dan Rekod bayaran, tetapi tidak dikira dalam jumlah keluar kerana sudah ditolak daripada gaji','Baki hutang potongan gaji (cth. LPPSA, koperasi) masih berkurang setiap bulan dan DSR masih mengambil kiranya']},
   {v:'2026.12.11-4',d:'2026-12-11',t:['Halaman Tetapan baharu dengan lima bahagian: Profil & gaji, Keselamatan & PIN, Sandaran & pendrive, Paparan, Lanjutan','Halaman Bulan ini: lima langkah kerja bulanan dengan tanda siap','Borang tambah dan ubah kini muncul sebagai kad di atas halaman','Senarai Perlu dibuat dihadkan kepada 5 perkara, dengan butang Kemudian; amaran keselamatan digabung dalam satu kad','Sub-tab digabungkan: Jangka panjang (4) dan Penjawat awam (5); Peristiwa bermusim kini bersama Pembaharuan & langganan','Satu butang status simpanan menggantikan cip di bar atas']},
   {v:'2026.12.11-3',d:'2026-12-11',t:['Semakan potongan slip dalam tab Slip gaji: senarai potongan yang belum sampai ke Rekod bayaran, dengan butang untuk memautkannya ke hutang yang betul']},
   {v:'2026.12.11-2',d:'2026-12-11',t:['Penstrukturan semula dalaman: simpanan fail, pos slip gaji, rekod bayaran, pembaharuan/langganan dan butang keselamatan kini diuruskan oleh satu modul masing-masing','Amaun bayaran yang anda isi sendiri dalam jadual tidak lagi diganti oleh slip gaji atau transaksi bank','Ujian automatik baharu untuk pengiraan pelan, slip gaji, bayaran dan penyulitan fail']},
@@ -3863,10 +3914,10 @@ function verTodo(I){
 function verSection(part){
   const V=(S.set.vers||[]).slice().reverse(),A=S.set.arkY||{},ys=arkYears();
     const P={ver:`<h3 class="sech">Versi SPKP</h3><p class="muted" style="margin-top:0">Versi <b>${APPVER}</b> · cap jari <b>${esc(FP.now||'-')}</b>. <button class="btn sm" data-whatsnew>Apa yang baharu</button></p>
-   ${PD.dir?(V.length?`<p class="muted" style="margin:0 0 6px">Salinan versi dalam <b>arkib/versi/</b> (5 terkini). Pulihkan jika versi baharu bermasalah.</p><ul class="list">${V.map(x=>{const i=S.set.vers.indexOf(x);return`<li><span>Versi ${esc(x.v)} <span class="muted">· disimpan ${esc(fmtD(x.at))}</span></span>${x.v===APPVER&&i===S.set.vers.length-1?'<span class="chip">semasa</span>':`<button class="btn sm" data-verrest="${i}">Pulihkan</button>`}</li>`}).join('')}</ul>`:'<p class="muted">Salinan versi akan disimpan secara automatik dalam arkib/versi/.</p>'):'<p class="muted">Salinan versi automatik hanya dalam Mod Pendrive.</p>'}
+   ${PD.dir?(V.length?`<p class="muted" style="margin:0 0 6px">Salinan versi dalam <b>arkib/versi/</b> (5 terkini). Pulihkan jika versi baharu bermasalah.</p><ul class="list">${V.map(x=>{const i=S.set.vers.indexOf(x);return`<li><span>Versi ${esc(x.v)} <span class="muted">· disimpan ${esc(fmtD(x.at))}</span></span>${x.v===APPVER&&i===S.set.vers.length-1?'<span class="chip">semasa</span>':`<span class="row"><button class="btn sm" data-verrest="${i}">Pulihkan</button>${XD('vers',i)}</span>`}</li>`}).join('')}</ul>`:'<p class="muted">Salinan versi akan disimpan secara automatik dalam arkib/versi/.</p>'):'<p class="muted">Salinan versi automatik hanya dalam Mod Pendrive.</p>'}
 `,ark:`   <h3 class="sech">Pakej arkib tahunan</h3><p class="muted" style="margin-top:0">Laporan (HTML, boleh dicetak atau disimpan sebagai PDF) dan fail Excel untuk satu tahun, yang boleh dibaca tanpa SPKP walaupun 20 tahun lagi. ${PD.dir?`Disimpan dalam arkib/tahunan/${CK?' (bersulit; laporan juga dibuka untuk dicetak)':''}.`:'Dimuat turun ke komputer ini.'}</p>
    <div class="row"><select class="inp" id="arkSel" aria-label="Tahun">${ys.map(y=>`<option>${y}</option>`).join('')}</select><button class="btn" data-arkgo>Jana arkib</button></div>
-   ${Object.keys(A).length?`<ul class="list">${Object.keys(A).sort().reverse().map(y=>`<li><span>${y} <span class="muted">· dijana ${esc(fmtD(A[y].at))}</span></span>${A[y].files&&A[y].files.length?`<span class="row"><button class="btn sm" data-arkopen="${y}|html">Laporan</button><button class="btn sm" data-arkopen="${y}|xlsx">Excel</button></span>`:'<span class="muted">dimuat turun</span>'}</li>`).join('')}</ul>`:''}`};
+   ${Object.keys(A).length?`<ul class="list">${Object.keys(A).sort().reverse().map(y=>`<li><span>${y} <span class="muted">· dijana ${esc(fmtD(A[y].at))}</span></span>${A[y].files&&A[y].files.length?`<span class="row"><button class="btn sm" data-arkopen="${y}|html">Laporan</button><button class="btn sm" data-arkopen="${y}|xlsx">Excel</button>${XD('arky',y)}</span>`:`<span class="row"><span class="muted">dimuat turun</span>${XD('arky',y,'','×')}</span>`}</li>`).join('')}</ul>`:''}`};
   return part?(P[part]||''):Object.values(P).join('');
 }
 
@@ -3880,7 +3931,7 @@ Act.on('click','relok',(b,d)=>{S.cukai.relOk=S.cukai.relOk||{};S.cukai.relOk[d.r
 
 /* ---------- INTEGRASI (penyesuai aplikasi untuk teras: postSlip, syncItemSources) ---------- */
 const syncOn=()=>S.pa&&S.pa.prof.sync!==false;
-const gajiLbl=()=>S.pa&&S.pa.slip&&S.pa.slip.length&&syncOn()?'Gaji selepas KWSP & PCB':'Gaji bersih';
+const gajiLbl=()=>'Gaji bersih';
 function slipSyncAll(){const s=sc();if(!S.pa.slip.length)return{n:0,created:[]};const R=postAllSlips(s,S.pa,{sync:true,payDay:S.pa.prof.payDay});pgItems(s).forEach(it=>{it.pg=true});S.pa.prof.synced=todayD();return R}
 function lnkSync(){if(!S||!S.lt||!S.scen)return;syncItemSources(sc(),S.lt,today())}
 function lnkChip(it){if(!it.lnk)return'';return`<span class="chip" title="Dikemas kini automatik">${it.lnk.t==='rn'?'Pembaharuan':it.lnk.t==='sb'?'Langganan':'Slip gaji'}</span>`}
@@ -3903,6 +3954,21 @@ Act.on('click','audlink',(b,d)=>{
   const n=linkSlipLabel(s,S.pa,key,id),it=s.items.find(x=>x.id===id);commit(true);toastX(`${n} bayaran ${it?it.name:''} direkod daripada slip gaji.`);
 });
 Act.on('click','slrepost',()=>{const n=repostSlipPayments(sc(),S.pa);commit(true);toastX(n+' bayaran direkod daripada slip gaji.')});
+
+/* Semakan gaji masuk bank, amaran perubahan slip, naik taraf sekali */
+function bankChip(mk){const g=gajiBank(S.pa,S.trx,mk);if(!g||g.bank===null)return'';return g.ok?'<br><span class="chip pgc">Bank sepadan</span>':`<br><span class="chip w" title="Gaji masuk bank ${RM(g.bank)}, slip ${RM(g.net)}">Bank beza ${RM(g.diff)}</span>`}
+function slipAlertBox(){const z=lastSlip();if(!z||!z.alerts||!z.alerts.length||z.alertsOk)return'';
+  return`<div class="alert" style="margin-top:14px;text-align:left;border-color:var(--warn)"><h3 style="margin:0 0 6px;color:var(--warn)">Perubahan dalam slip ${mkLbl(z.mk)} berbanding slip sebelumnya</h3><ul style="margin:0 0 8px;padding-left:18px">${z.alerts.map(a=>`<li>${esc(a)}</li>`).join('')}</ul><button class="btn sm" data-slalertok="${z.id}">Sudah disemak</button></div>`}
+Act.on('click','slalertok',(b,d)=>{const z=S.pa.slip.find(q=>q.id===d.slalertok);if(z){z.alertsOk=true;commit(true)}});
+function slipTodo(I){if(!S||S.isSample||!S.pa||!S.pa.slip.length)return;const z=lastSlip();
+  if(z&&z.alerts&&z.alerts.length&&!z.alertsOk)I('w','Slip '+mkLbl(z.mk)+': '+z.alerts.length+' perubahan',z.alerts.slice(0,2).join('; ')+(z.alerts.length>2?' …':''),'<a class="btn sm" href="#pa" data-pago="slip">Semak</a>');
+  const g=z&&gajiBank(S.pa,S.trx,z.mk);if(g&&g.bank!==null&&!g.ok)I('w','Gaji masuk bank '+mkLbl(z.mk)+' berbeza daripada slip','Bank '+RM(g.bank)+', slip '+RM(g.net)+' (beza '+RM(g.diff)+').','<a class="btn sm" href="#transaksi">Semak</a>')}
+function slipUpgrade(){
+  if(!S||!S.pa||!S.scen)return false;let ch=false;const P=S.pa.prof;
+  for(const s of S.scen)for(const st of s.gajiStep||[])if(st.kgt&&st.inc===undefined){st.inc=r2((+P.kgt||0)*(P.skim==='kwsp'?0.89:1));delete st.amt;ch=true}
+  if(S.pa.slip.length&&syncOn()&&P.netv!==2){const R=slipSyncAll();P.netv=2;ch=true;setTimeout(()=>toastX(`Slip gaji diselaraskan semula: pelan kini menggunakan gaji bersih (${R.n} slip). Potongan gaji tidak lagi ditolak dua kali.`,{long:true}),900)}
+  else if(P.netv!==2){P.netv=2}
+  return ch}
 
 /* ---------- SIMPANAN FAIL: penyesuai pendrive untuk makeStore (teras) ---------- */
 function pdBackend(root){
@@ -3931,9 +3997,9 @@ const TESTMODE=()=>navigator.webdriver===true&&!localStorage.getItem('spkp_ui');
 const TSUB={profil:'Profil & gaji',keselamatan:'Keselamatan & PIN',sandaran:'Sandaran & pendrive',paparan:'Paparan',lanjutan:'Lanjutan'};
 function tsProfil(){const s=sc(),P=S.pa.prof;
   return`<div class="two sect"><div>
-   <h2>Gaji dalam pelan</h2><p class="muted">Pelan aktif: <b>${esc(s.name)}</b>. ${S.pa.slip.length&&syncOn()?'Gaji bulan yang ada slip diambil terus daripada slip gaji.':'Gaji selepas KWSP, PCB dan PERKESO. Potongan lain (koperasi, insurans, NUTP) dimasukkan sebagai item tolak gaji.'}</p>
+   <h2>Gaji dalam pelan</h2><p class="muted">Pelan aktif: <b>${esc(s.name)}</b>. Gaji bersih, iaitu selepas semua potongan dalam slip gaji. ${S.pa.slip.length&&syncOn()?'Bulan yang ada slip menggunakan gaji bersih slip itu.':''} Potongan gaji (koperasi, insurans, NUTP) dijejak sebagai item tolak gaji tetapi tidak ditolak sekali lagi.</p>
    <div class="form"><label>Gaji asas sebulan (RM)<input class="inp" data-sf="gaji|${s.id}" inputmode="decimal" value="${s.gaji}"></label><label>Tarikh gaji biasa (hari bulan)<input class="inp" inputmode="numeric" data-pap="payDay" value="${P.payDay}"></label></div>
-   <label class="row" style="margin-top:10px;flex-wrap:nowrap;align-items:flex-start"><input type="checkbox" class="chk" data-pasync ${syncOn()?'checked':''}> <span>Integrasi penuh slip gaji dengan pelan (gaji dan potongan masuk ke jadual perancangan secara automatik)</span></label>
+   <label class="row" style="margin-top:10px;flex-wrap:nowrap;align-items:flex-start"><input type="checkbox" class="chk" data-pasync ${syncOn()?'checked':''}> <span>Integrasi penuh slip gaji dengan pelan (gaji bersih masuk ke pelan; potongan direkod dalam Rekod bayaran)</span></label>
   </div><div>
    <h2>Profil perkhidmatan</h2><p class="muted">Tarikh lantikan, skim, gred, kenaikan gaji tahunan dan umur bersara digunakan untuk unjuran gaji dan pencen.</p>
    <a class="btn" href="#pa" data-pago="kerjaya">Buka profil perkhidmatan</a>
@@ -3962,12 +4028,12 @@ function unusedTabs(){const z=S.set.seen||{};if(!S.set.seenSince||daysSince(S.se
 function vBulan(){
   const s=sc(),C=calc(s),mk=UI.bm&&C.M.includes(UI.bm)?UI.bm:(C.M.includes(today())?today():C.M[0]),i=C.M.indexOf(mk);
   const slip=S.pa.slip.find(z=>z.mk===mk),aud=slipAudit(s,S.pa).filter(g=>g.mks.includes(mk)&&g.st!=='luar'),J=jadual(s,C,i,{simp:true,bel:false,hide:true});
-  const tx=S.trx.filter(t=>t.date.startsWith(mk)),lain=tx.filter(t=>!t.item&&t.kat==='Lain-lain').length,closed=s.closed[mk];
+  const tx=S.trx.filter(t=>t.date.startsWith(mk)),lain=tx.filter(t=>!t.item&&t.kat==='Lain-lain').length,closed=s.closed[mk],gb=gajiBank(S.pa,S.trx,mk);
   const st=[
-    {t:'Muat naik slip gaji',ok:!!slip,d:slip?'Slip '+mkLbl(mk)+' disimpan: gaji dan potongan sudah masuk ke pelan.':'Gaji dan potongan masuk ke pelan secara automatik selepas slip dimuat naik.',a:`<a class="btn ${slip?'':'pri'}" href="#pa" data-pago="slip">${slip?'Lihat slip':'Muat naik slip'}</a>`},
+    {t:'Muat naik slip gaji',ok:!!slip,d:slip?'Slip '+mkLbl(mk)+' disimpan: gaji bersih sudah masuk ke pelan.':'Gaji bersih masuk ke pelan secara automatik selepas slip dimuat naik.',a:`<a class="btn ${slip?'':'pri'}" href="#pa" data-pago="slip">${slip?'Lihat slip':'Muat naik slip'}</a>`},
     {t:'Semak potongan gaji',ok:!!slip&&!aud.length,d:!slip?'Selepas slip dimuat naik.':aud.length?aud.length+' potongan belum sampai ke Rekod bayaran.':'Semua potongan sudah direkod.',a:slip&&aud.length?'<a class="btn pri" href="#pa" data-pago="slip">Semak</a>':''},
     {t:'Tandakan bayaran',ok:J.np>0&&J.nb>=J.np,d:`${J.nb} / ${J.np} bayaran sudah ditanda${J.tp-J.tb>0.004?' · baki '+RM(J.tp-J.tb):''}.`,a:`<a class="btn ${J.nb<J.np?'pri':''}" href="#rekod" data-bmrek="${mk}">Buka rekod bayaran</a>`},
-    {t:'Padan penyata bank',ok:tx.length>0&&!lain,d:tx.length?`${tx.length} transaksi${lain?', '+lain+' belum dikategorikan':''}.`:'Import penyata bank bulan ini untuk semak perbelanjaan sebenar.',a:`<a class="btn ${tx.length&&!lain?'':'pri'}" href="#transaksi">Buka transaksi</a>`},
+    {t:'Padan penyata bank',ok:tx.length>0&&!lain&&!(gb&&gb.bank!==null&&!gb.ok),d:(tx.length?`${tx.length} transaksi${lain?', '+lain+' belum dikategorikan':''}.`:'Import penyata bank bulan ini untuk semak perbelanjaan sebenar.')+(gb&&gb.bank!==null?(gb.ok?' Gaji masuk sepadan dengan slip.':` Gaji masuk ${RM(gb.bank)} berbeza ${RM(gb.diff)} daripada slip (${RM(gb.net)}).`):''),a:`<a class="btn ${tx.length&&!lain?'':'pri'}" href="#transaksi">Buka transaksi</a>`},
     {t:'Tutup bulan',ok:!!closed,d:closed?'Ditutup pada '+fmtD(closed)+'.':'Kunci rekod bulan ini selepas semua langkah di atas siap.',a:closed?'':`<a class="btn" href="#rekod" data-bmrek="${mk}">Tutup bulan</a>`}];
   const n=st.filter(x=>x.ok).length,nx=st.findIndex(x=>!x.ok);
   return`<div class="wrap"><div class="row" style="justify-content:space-between;margin-top:20px;flex-wrap:wrap;gap:10px"><div><h2 style="margin:0">Bulan ini</h2><p class="muted" style="margin:2px 0 0">Lima langkah kerja kewangan setiap bulan, mengikut urutan.</p></div>
@@ -4037,6 +4103,44 @@ function secChecks(){const C=[];
   if(PD.dir)C.push({ok:!!(S.set.mirAt&&daysSince(S.set.mirAt)<=30),t:'Salinan cermin dalam 30 hari'});
   else C.push({ok:!!(S.set.lastBak&&Date.now()-S.set.lastBak<30*864e5),t:'Sandaran dimuat turun dalam 30 hari'});
   return C}
+
+/* ===== PADAM SEBARANG REKOD =====
+   XD(jenis,a,b,teks) -> butang padam dua kali tekan (data-xdel="jenis|a|b").
+   XDEL[jenis] = {arm:false?, ask:{tajuk,mesej}?, fn(a,b) -> teks toast | false}
+   Semua padam melalui commit(), jadi "Buat asal" berfungsi (kecuali fail yang turut dipadam dari pendrive). */
+function XD(k,a,b,t){const key=[k,a,b===undefined?'':b].join('|'),on=UI.arm==='xd'+key;
+  return`<button type="button" class="btn sm dng${t==='×'&&!on?' xdx':''}" data-xdel="${esc(key)}" aria-label="Padam" title="Padam">${on?'Pasti?':(t||'Padam')}</button>`}
+const xFind=(arr,id)=>(arr||[]).find(z=>z.id===id);
+/* Padanan label slip yang dipelajari (pa.jmap: jenis baris, pa.map: item pelan). */
+function slipMapBox(){const P=S.pa,ks=[...new Set([...Object.keys(P.jmap||{}),...Object.keys(P.map||{})])].sort();if(!ks.length)return'';const s=sc();
+  return`<details class="sect"><summary class="muted">Padanan label slip yang diingati (${ks.length})</summary><p class="muted">Sistem mengingati jenis setiap label slip dan item pelan yang dipautkan. Padam padanan yang salah; slip seterusnya akan diteka semula.</p><ul class="list">${ks.map(k=>{const it=P.map[k]&&s.items.find(x=>x.id===P.map[k]);return`<li><span>${esc(k)}<br><span class="muted">${esc(SJ[P.jmap[k]]||'-')}${it?' → '+esc(it.name):''}</span></span>${XD('pmap',k,'','×')}</li>`}).join('')}</ul></details>`}
+const XDEL={
+  cxya:{ask:['Kosongkan data cukai tahun ini?','Isian Borang EA, PCB bulanan, PCB tambahan, hasil taksiran, senarai semak dan TP1 untuk tahun ini akan dikosongkan. Tuntutan pelepasan dan resit tidak terjejas (padam satu-satu di senarai tuntutan). Anda boleh tekan "Buat asal" sejurus selepas itu jika tersilap.','Kosongkan'],
+    fn:y=>{if(!S.cukai.ya[y])return false;delete S.cukai.ya[y];return'Data cukai '+y+' dikosongkan.'}},
+  pmap:{fn:k=>{delete S.pa.map[k];delete S.pa.jmap[k];return'Padanan "'+k+'" dilupakan.'}},
+  hajat:{fn:id=>{S.hr.hajat=S.hr.hajat.filter(z=>z.id!==id);return'Hajat dipadam.'}},
+  khas:{fn:id=>{const k=xFind(S.pa.khas,id);if(!k)return false;const o=khasRemove(sc(),k,S.lt.goals);S.pa.khas=S.pa.khas.filter(z=>z!==k);
+    return'Bayaran khas dipadam'+(o.inc||o.agih?` (item pendapatan${o.agih?' dan '+o.agih+' agihan':''} dalam pelan turut ditarik balik).`:'.')}},
+  div:{fn:(h,y)=>{const x=xFind(S.lt.harta,h);if(!x)return false;x.div=(x.div||[]).filter(z=>String(z.y)!==String(y));return'Dividen '+y+' dipadam. Transaksi dividen (jika ada) kekal dalam Transaksi.'}},
+  nilai:{fn:(h,d)=>{const x=xFind(S.lt.harta,h);if(!x)return false;x.nilai=(x.nilai||[]).filter(z=>z.d!==d);return'Nilai '+fmtD(d)+' dipadam.'}},
+  nw:{fn:d=>{S.lt.nw=S.lt.nw.filter(z=>z.d!==d);return'Rekod kekayaan bersih '+fmtD(d)+' dipadam.'}},
+  pjbayar:{fn:(p,i)=>{const x=xFind(S.hr.pinjam,p);if(!x||!x.bayar)return false;x.bayar.splice(+i,1);return'Bayaran dipadam. Baki '+RM(pjBaki(x))+'.'}},
+  kvkos:{fn:(v,i)=>{const x=xFind(S.hr.kend,v);if(!x||!x.kos)return false;x.kos.splice(+i,1);return'Rekod kos dipadam.'}},
+  kvodo:{fn:(v,i)=>{const x=xFind(S.hr.kend,v);if(!x||!x.odo)return false;x.odo.splice(+i,1);return'Bacaan odometer dipadam.'}},
+  slog:{fn:i=>{const L=S.seclog||[];if(!L[+i])return false;L.splice(+i,1);slog('1 rekod log keselamatan dipadam oleh pengguna',true);return'Rekod log dipadam.'}},
+  slogall:{ask:['Kosongkan log keselamatan?','Semua rekod log keselamatan akan dipadam. Satu rekod baharu akan dicatat bahawa log telah dikosongkan.','Kosongkan'],
+    fn:()=>{const n=(S.seclog||[]).length;S.seclog=[];slog(n+' rekod log keselamatan dikosongkan oleh pengguna',true);return'Log keselamatan dikosongkan.'}},
+  vers:{file:1,ask:['Padam salinan versi?','Fail salinan versi ini dalam arkib/versi/ akan dipadam dari pendrive. Tindakan ini tidak boleh dibuat asal.','Padam'],
+    fn:async i=>{const x=(S.set.vers||[])[+i];if(!x)return false;try{await Store.del(x.f)}catch(e){}S.set.vers.splice(+i,1);slog('Salinan versi '+x.v+' dipadam');return'Salinan versi '+x.v+' dipadam.'}},
+  arky:{file:1,ask:['Padam arkib tahunan?','Rekod dan fail arkib tahunan (laporan dan Excel) tahun ini akan dipadam dari pendrive. Anda boleh menjana semula arkib bila-bila masa selagi datanya masih ada dalam sistem.','Padam'],
+    fn:async y=>{const R=S.set.arkY&&S.set.arkY[y];if(!R)return false;for(const f of R.files||[])try{await Store.del(f)}catch(e){}delete S.set.arkY[y];slog('Arkib tahunan '+y+' dipadam');return'Arkib tahunan '+y+' dipadam.'}},
+  arkib:{file:1,ask:['Padam fail arkib transaksi?','Transaksi dalam fail arkib ini <b>tidak ada lagi dalam sistem</b>. Jika dipadam, transaksi tersebut hilang terus dan tidak boleh dipulihkan. Pertimbangkan "Pulihkan" atau "Muat turun" dahulu.','Padam terus'],
+    fn:async id=>{const a=xFind(S.lt.arkib,id);if(!a)return false;try{if(typeof storeDel==='function')await storeDel(a.rec)}catch(e){}S.lt.arkib=S.lt.arkib.filter(z=>z!==a);slog('Fail arkib transaksi '+a.y+' dipadam');return'Fail arkib transaksi '+a.y+' dipadam.'}}
+};
+Act.on('click','xdel',async(b,d)=>{const[k,a,c]=d.xdel.split('|'),h=XDEL[k];if(!h)return;
+  if(h.ask){if(!await askOk(h.ask[0],h.ask[1],h.ask[2]))return}else if(!Act.arm('xd'+d.xdel))return;
+  const msg=await h.fn(a,c);if(msg===false)return toast('Rekod tidak ditemui.');
+  UI.lastAct='Padam: '+k;commit(true);setTimeout(()=>toastX(msg,h.file?{}:{undo:1}),40)});
 
 /* ---------- RENDER ---------- */
 const VIEWS={ringkasan:vRingkasan,pelan:vPelan,rekod:vRekod,transaksi:vTransaksi,analisis:vAnalisis,item:vItem,dokumen:vDokumen,strategi:vStrategi,senario:vSenario,cukai:vCukai,pa:vPA,jangka:vJangka,papan:vPapan,harian:vHarian,cari:vCari,data:vTetapan,bulan:vBulan};
@@ -4244,7 +4348,7 @@ document.addEventListener('submit',async e=>{
   if(await xSubmit(f,F,s))return;
   if(f.id==='itForm'){const it=UI.edit==='new'?newItem():findIt(UI.edit);if(!it)return;
     it.name=String(F.get('name')).trim()||'Tanpa nama';it.cat=F.get('cat');it.baki=val(F.get('baki'))||0;it.sasaran=val(F.get('sasaran'))||0;it.amt=val(F.get('amt'))||0;
-    it.freq=F.get('freq');it.mula=F.get('mula')||'';it.tamat=F.get('tamat')||'';it.kadar=val(F.get('kadar'))||0;it.fp=!!F.get('fp');it.kec=!!F.get('kec');it.kump=F.get('kump')||'';{const dv=parseInt(F.get('due'));it.due=dv>=1&&dv<=31?dv:''}it.dsr=F.get('dsr')||'';
+    it.freq=F.get('freq');it.mula=F.get('mula')||'';it.tamat=F.get('tamat')||'';it.kadar=val(F.get('kadar'))||0;it.fp=!!F.get('fp');it.kec=!!F.get('kec');it.pg=it.cat!=='pendapatan'&&!!F.get('pg');it.kump=F.get('kump')||'';{const dv=parseInt(F.get('due'));it.due=dv>=1&&dv<=31?dv:''}it.dsr=F.get('dsr')||'';
     if(UI.edit==='new')s.items.push(it);UI.edit=null;return commit()}
   if(f.id==='trxForm'){const a=val(F.get('amt'));if(!a)return toast('Isi jumlah.');const x={id:uid(),acct:F.get('acct'),date:F.get('date'),desc:String(F.get('desc')).trim(),amt:F.get('dir')==='in'?Math.abs(a):-Math.abs(a),ref:'',src:'manual',kat:F.get('kat'),item:''};
     S.trx.push(x);if(F.get('item'))linkTrx(s,x,F.get('item'));UI.tm=x.date.slice(0,7);commit();return toast('Transaksi ditambah.')}
