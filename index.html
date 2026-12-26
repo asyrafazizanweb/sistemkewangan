@@ -905,10 +905,11 @@ async function pdRoot(h){try{await h.getDirectoryHandle('data');return h}catch(e
 async function pdTree(){for(const d of['data/sandaran','resit','penyata','dokumen','cetakan','eksport','arkib','cukai','aset','slip','perkhidmatan'])await dget(d,true);if(!(await Store.exists('BACA SAYA.txt')))await Store.putRaw('BACA SAYA.txt',README)}
 async function pdSave(){
   if(!PD.dir||!S)return;
+  if(PD.had&&!(await Store.exists('data/data.json').catch(()=>false))){PD.ok=false;pdBadge();if(!PD.lostWarn){PD.lostWarn=1;slog('Fail data tidak ditemui dalam folder pendrive; simpanan dihentikan',true);toastX('Fail data SPKP tidak lagi ditemui dalam folder ini (mungkin dipindahkan atau pendrive dicabut). Simpanan dihentikan supaya tiada salinan berganda. Tutup SPKP, buka semula, kemudian tekan Sambung.',{long:true})}return}
   try{const txt=CK?await encEnvelope():JSON.stringify(S),d=todayD();UI.dataSize=txt.length;
     if(PD.bak!==d){const old=await Store.text('data/data.json');if(old)await Store.putRaw(`data/sandaran/data-${d}.json`,old);PD.bak=d;
       const bs=(await Store.list({dir:'data/sandaran'})).map(x=>x.p).filter(n=>/^data-\d{4}-\d{2}-\d{2}\.json$/.test(n)).sort().reverse();for(const n of bs.slice(30))await Store.del('data/sandaran/'+n)}
-    await Store.putRaw('data/data.json',txt);try{await Store.putRaw('data/semak.json',JSON.stringify({h:await sha(txt),n:txt.length,at:new Date().toISOString()}))}catch(e){}PD.ok=true;PD.at=new Date();storeOK=true;if(!S.set.pdSince)S.set.pdSince=todayD();
+    await Store.putRaw('data/data.json',txt);PD.had=true;try{await Store.putRaw('data/semak.json',JSON.stringify({h:await sha(txt),n:txt.length,at:new Date().toISOString()}))}catch(e){}PD.ok=true;PD.at=new Date();storeOK=true;if(!S.set.pdSince)S.set.pdSince=todayD();
     if(!PD.vchk){PD.vchk=1;const back=await Store.text('data/data.json');if(back!==txt){PD.vbad=1;slog('Semakan baca semula gagal: data dalam pendrive berbeza daripada yang ditulis',true);toastX('Amaran: data yang dibaca semula dari pendrive tidak sama. Pendrive mungkin rosak. Selaraskan salinan cermin.',{long:true})}}}
   catch(e){PD.ok=false;PD.fails=(PD.fails||0)+1;if(S)slog('Simpanan ke pendrive gagal',true);toast(PD.fails>=3?'Simpanan ke pendrive gagal '+PD.fails+' kali. Pendrive mungkin rosak; selaraskan salinan cermin.':'Gagal simpan ke pendrive. Pastikan pendrive masih disambung.')}
   pdBadge();
@@ -933,7 +934,7 @@ function showGate(kind,h,msg){
    <p class="neg" id="pdMsg" style="min-height:1.5em;margin-top:14px">${esc(msg||'')}</p></div></div>`;
 }
 async function pdOpen(dir){
-  PD.dir=dir;PD.name=dir.name;await pdTree();try{await IDB.kput('pd',dir)}catch(e){}
+  PD.had=false;PD.lostWarn=0;PD.dir=dir;PD.name=dir.name;await pdTree();try{await IDB.kput('pd',dir)}catch(e){}
   const txt=await Store.text('data/data.json');document.body.classList.remove('locked');locked=false;
   if(txt){const ic=await pdCheck(txt);if(ic!=='ok'&&!PD.igSkip){return integrityGate(ic)}PD.igSkip=false;let o=null;try{o=JSON.parse(txt)}catch(e){}
     if(o&&o.ct&&o.salt){LOCKENV=txt;locked=true;pdBadge();return showLock()}
@@ -3862,8 +3863,9 @@ Act.on('click','neutral',async()=>{
 Act.on('submit','kecForm',f=>{const F=new FormData(f);S.set.kec={};['utama','cermin','kod','lain','orang','nota'].forEach(k=>{const v=String(F.get(k)||'').trim();if(v)S.set.kec[k]=v});commit(true);openDoc('kecemasan')});
 
 /* ---------- VERSI, ARKIB VERSI, ARKIB TAHUNAN, SEMAKAN JADUAL CUKAI ---------- */
-const APPVER='2026.12.20-1';
+const APPVER='2026.12.26-1';
 const CHANGELOG=[
+  {v:'2026.12.26-1',d:'2026-12-26',t:['Sambung ke pendrive mengenal pasti folder SPKP secara automatik apabila semua fail SPKP dipindahkan ke dalam folder SPKP pada pendrive']},
   {v:'2026.12.20-1',d:'2026-12-20',t:['Rekod bayaran: potongan gaji tidak lagi disenaraikan untuk ditanda; ringkasannya dipaparkan dalam kotak berasingan dan direkod automatik daripada slip gaji','Pelan bulanan: tapis ikut tahun, dengan ringkasan jumlah bagi tahun dipilih','Pelan bulanan: panjangkan pelan hingga Disember mana-mana tahun (maksimum 20 tahun dari bulan mula)']},
   {v:'2026.12.12-1',d:'2026-12-12',t:['Menu baharu ikut tugas: Utama, Wang keluar masuk, Rancang, Gaji & cukai, Masa depan, Fail & tetapan','Ringkasan dan Papan pemuka digabung menjadi halaman Utama; Strategi dan Senario digabung','Bar navigasi bawah telefon dengan lima kumpulan','Tindakan Ubah dan Padam pada setiap baris dihimpunkan dalam menu ⋯','Pengepala halaman dengan laluan dan butang Bantuan','Baru dipadam: rekod yang dipadam boleh dipulihkan dalam 30 hari (Tetapan > Baru dipadam)','Carian arahan Ctrl+K dan lebih banyak tindakan pantas pada butang +','Sub-tab terakhir diingati; borang dengan awalan RM, amaran nombor serta-merta dan pilihan terakhir diingati','Senarai semak permulaan ditambah: hutang pertama, slip pertama, kod pemulihan']},
   {v:'2026.12.11-7',d:'2026-12-11',t:['Butang Padam untuk semua jenis rekod: hajat, bayaran khas, dividen koperasi, sejarah nilai aset, rekod kekayaan bersih, bayaran pinjaman peribadi, kos dan odometer kenderaan, fail arkib, salinan versi, arkib tahunan, data cukai setahun, padanan label slip dan log keselamatan','Padam slip gaji turut membatalkan bayaran potongan gaji bulan itu dan memulihkan gaji bersih daripada slip sebelumnya','Padam bayaran khas turut menarik balik item pendapatan dan agihannya dalam pelan','Hampir semua padam boleh dibuat asal melalui butang "Buat asal"']},
@@ -4397,7 +4399,7 @@ document.addEventListener('change',async e=>{
 });
 document.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(d.pdconn!==undefined){const h=PD.pending;try{if(h.requestPermission&&await h.requestPermission({mode:'readwrite'})!=='granted')throw 0;await h.getDirectoryHandle('data',{create:true});await pdOpen(h)}catch(x){showGate('conn',h,'Folder tidak dapat diakses. Pastikan pendrive dimasukkan, kemudian cuba lagi atau pilih folder.')}return}
+  if(d.pdconn!==undefined){const h=PD.pending;try{if(h.requestPermission&&await h.requestPermission({mode:'readwrite'})!=='granted')throw 0;const r=await pdRoot(h);await r.getDirectoryHandle('data',{create:true});await pdOpen(r);if(r!==h)setTimeout(()=>toastX('Folder SPKP kini berada dalam '+h.name+'SPKP. Sambungan dikemas kini.'),300)}catch(x){showGate('conn',h,'Folder tidak dapat diakses. Pastikan pendrive dimasukkan, kemudian cuba lagi atau pilih folder.')}return}
   if(d.pdpick!==undefined){let h;try{h=await window.showDirectoryPicker({id:'pelanhutang',mode:'readwrite'})}catch(x){return}try{await pdOpen(await pdRoot(h))}catch(x){showGate(PD.pending?'conn':'welcome',PD.pending,'Folder tidak dapat digunakan. Cuba pilih semula.')}return}
   if(d.pdskip!==undefined){if(!PD.pending){try{localStorage.setItem('pelanHutang_nopd','1')}catch(x){}}PD.pending=null;locked=false;document.body.classList.remove('locked');return bootLocal()}
   if(d.forgot!==undefined){if(UI.arm==='forgot'){UI.arm=null;IDB.clear().catch(()=>{});lsDel(KEYE);lsDel(KEY);try{localStorage.removeItem(FAILK)}catch(x){}slogQ('Data dipadam dan dimulakan semula dari skrin kunci');locked=false;CK=null;KS=null;document.body.classList.remove('locked');S=sample();migrate(S);snap();route()}else{UI.arm='forgot';showLock()}return}
